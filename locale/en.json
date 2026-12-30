@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Memory kit",
+    "description": "A complete memory system for DeepSeek Harness built on a MariaDB 11.8.8 instance: install / migrate / use skills, legacy SQLite import into MariaDB, a left-menu Memory System workbench to view memory and create databases/accounts, optional semantic embeddings and a 3D memory graph. Works without vectors.",
+    "detail": "docs/DETAIL.md"
+  }
+}

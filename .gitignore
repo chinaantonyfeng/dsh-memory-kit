@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Local runtime data and secrets (never commit these)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+config.json
+*.env
+db-secret*
+*.pem
+*.key
+
+# Logs, coverage and temporary artifacts
+*.log
+coverage/
+.nyc_output/
+.tmp*
+*.tmp
+*.tgz
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

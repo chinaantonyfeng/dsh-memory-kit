@@ -1,0 +1,11 @@
+- insert:
+    - id: dsh-memory-kit
+      name: dsh-memory-kit
+      config: {}
+    # Memory ledger runtime: modified vendored copy of the third-party MIT plugin
+    # dsh-ledger-memory 1.7.0 by 陈黛华 (https://github.com/18477514055), under vendor/dsh-ledger-memory.
+    # Modifications: DSH 0.4 connection.admit auth compatibility, label 项目台账→记忆台账,
+    # board embedded into dsh-memory-kit's workbench. See vendor/dsh-ledger-memory/MODIFICATIONS.md,
+    # THIRD_PARTY_NOTICES.md and licenses/dsh-ledger-memory.LICENSE.txt.
+    - id: dsh-ledger-memory
+      name: dsh-ledger-memory
