@@ -1,7 +1,7 @@
 {
   "name": "dsh-memory-kit",
   "version": "0.2.0",
-  "description": "Complete agent memory system for DeepSeek Harness: a MariaDB 11.8.8 memory library (optional embeddings, 3D memory graph, visual Memory System workbench) plus the file-based project ledger (dsh-ledger-memory, MIT, by 陈黛华) for cross-session continuity, and install/migrate/use skills.",
+  "description": "给 DeepSeek Harness（DSH）的完整 Agent 记忆系统：MariaDB 11.8.8 记忆库（向量语义检索可选、3D 记忆图谱、「记忆系统管理」可视化工作台），加上基于文件的记忆台账（dsh-ledger-memory，MIT，作者陈黛华）实现跨会话接续，并附安装 / 迁移 / 使用三份技能。",
   "license": "MIT",
   "type": "module",
   "engines": {

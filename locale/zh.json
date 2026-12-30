@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "记忆套件",
-    "description": "给 DSH Agent 的完整记忆系统：直接安装 MariaDB 11.8.8 实例，配套安装 / 迁移 / 使用三份技能；旧 SQLite 数据可导入 MariaDB；左侧「记忆系统管理」工作台可查看记忆系统并建库、建账号授权；可选向量语义检索与 3D 记忆图谱，不配置向量也能用。",
+    "description": "给 DeepSeek Harness（DSH）的完整 Agent 记忆系统：MariaDB 11.8.8 记忆库（向量语义检索可选、3D 记忆图谱、「记忆系统管理」可视化工作台），加上基于文件的记忆台账（dsh-ledger-memory，MIT，作者陈黛华）实现跨会话接续，并附安装 / 迁移 / 使用三份技能。",
     "detail": "docs/DETAIL.md"
   }
 }
