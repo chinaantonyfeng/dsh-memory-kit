@@ -13,7 +13,7 @@ Chinese documentation (more detailed): [README.md](README.md). Plugin detail: [d
 - **Embeddings are optional but recommended.** Without an embedding endpoint/model every tool works in text mode (keywords, substring `LIKE`, tags, CJK bigrams). With embeddings you also get paraphrase/semantic recall. Embeddings never block writes or searches: on failure the tools degrade to text mode with a warning, and `memory_backfill` fills gaps later.
 - **MariaDB `VECTOR` needs MariaDB ≥ 11.8 LTS**. Text-only mode creates no vector column and can run on older MariaDB; the bundled installer pins 11.8.8. Chinese search does not rely on MySQL's `ngram` parser (unsupported by MariaDB).
 - **No dual-write / live sync.** The legacy SQLite source is opened read-only and kept as a backup/rollback point.
-- **License: MIT** (for the original `dsh-memory-kit` code). Version 0.2.0. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — `mysql2` (MIT) and the bundled dependency `dsh-ledger-memory` 1.7.0 (MIT, © 2026 陈黛华, unmodified). Full upstream license text: [licenses/dsh-ledger-memory.LICENSE.txt](licenses/dsh-ledger-memory.LICENSE.txt).
+- **License: MIT** (for the original `dsh-memory-kit` code). Version 0.2.1. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — `mysql2` (MIT) and the bundled dependency `dsh-ledger-memory` 1.7.0 (MIT, © 2026 陈黛华, unmodified). Full upstream license text: [licenses/dsh-ledger-memory.LICENSE.txt](licenses/dsh-ledger-memory.LICENSE.txt).
 
 ## What you get
 

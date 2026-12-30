@@ -1,6 +1,13 @@
 # dsh-memory-kit 插件详情
 
-`dsh-memory-kit` v0.2.0 是给 DeepSeek Harness 的完整长期记忆系统：**长期记忆库（DSH 插件 + MariaDB 11.8.8 实例 + 三份技能）＋ 记忆台账（第三方 MIT 插件 `dsh-ledger-memory` 1.7.0 的修补副本，随包携带；看板并入「记忆系统管理」的「记忆台账」页签）**。它把「写入—检索—取代—复核—封存」的记忆治理、默认 MariaDB 后端（MariaDB 11.8.8）、旧 SQLite 数据源/迁移兼容、可选但推荐的向量语义检索、Agent 可执行的 SQLite→MariaDB 迁移、只读 3D 记忆图谱、「记忆系统管理」工作台的三个页签（概览 / 项目 / 记忆台账），以及台账运行时（活跃台账注入、`ledger_*` 工具、决策/目标/教训卡、追加日志、压缩胶囊、交接单）放在一次安装里。
+`dsh-memory-kit` v0.2.1 是给 DeepSeek Harness 的完整长期记忆系统：**长期记忆库（DSH 插件 + MariaDB 11.8.8 实例 + 三份技能）＋ 记忆台账（第三方 MIT 插件 `dsh-ledger-memory` 1.7.0 的修补副本，随包携带；看板并入「记忆系统管理」的「记忆台账」页签）**。它把「写入—检索—取代—复核—封存」的记忆治理、默认 MariaDB 后端（MariaDB 11.8.8）、旧 SQLite 数据源/迁移兼容、可选但推荐的向量语义检索、Agent 可执行的 SQLite→MariaDB 迁移、只读 3D 记忆图谱、「记忆系统管理」工作台的三个页签（概览 / 项目 / 记忆台账），以及台账运行时（活跃台账注入、`ledger_*` 工具、决策/目标/教训卡、追加日志、压缩胶囊、交接单）放在一次安装里。
+
+## 0.2.1 更新（2026-12-31）
+
+- **主题适配**：此前「记忆系统管理」工作台、内嵌记忆台账与 3D 图谱配色写死为暗色；0.2.1 起全部改走 `--mk-*` CSS 变量（`:root` 为明亮主题，`body[data-ds-dark-theme]` 恢复原暗色），跟随 DSH 的明亮 / 暗色主题自动切换；3D 图谱 canvas 在每次绘制时读取当前主题色并监听主题切换重绘，原生下拉框与选项也随主题变化。
+- **默认描述中文化**：`package.json` 与 `zh` 语言包描述改为中文。
+- 功能、工具与数据格式不变；验证：`npm test` 默认环境 13 pass / 5 skip（0 fail）。
+
 
 ## 定位与设计原则
 
@@ -34,7 +41,7 @@
 | `skills/install-skills.ps1` | 把 `skills/dsh-memory-kit`、`skills/dsh-memory-kit-mariadb-install`（含 `scripts/install-mariadb-11.8.8.ps1`）、`skills/dsh-memory-kit-migrate` 复制到 DSH 技能目录（默认 `%USERPROFILE%\.dsh\skills\`）；可选 `-TargetDir`（目标目录）、`-SourceDir`（源 skills 目录）；已存在的同名技能目录先备份为 `<名字>.bak-<时间戳>` 再覆盖；不自动运行，不改 DSH 配置 |
 | `skills/dsh-memory-kit/SKILL.md` | 日常使用手册：`memory_*` 工作流、`ledger_*` 记忆台账工具速查与「不忘记」闭环（接班读台账/记忆 → 做中写决策 → 收尾 `memory_commit` + `ledger_write` + `ledger_log_write` + `ledger_triage`）、三份技能分工、工作台说明（防误切换、一步建库建账号）、安装与配置、常见问题 |
 | `templates/`, `demo/` | AGENTS.md 与台账/决策/教训模板；7 条演示 JSONL 与离线演示种子脚本（固定显式 `adapter: "sqlite"`，不连接真实数据库） |
-| `package.json` | 版本 0.2.0；`dependencies` 为 `mysql2 ^3.24.6` 与 `dsh-ledger-memory: file:./vendor/dsh-ledger-memory`，`bundledDependencies` 含 `dsh-ledger-memory`，`files` 含 `vendor`；`dsh.client.inject` 为 `@deepseek-ai/dsh-client-ui-conversation`、`@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar` |
+| `package.json` | 版本 0.2.1；`dependencies` 为 `mysql2 ^3.24.6` 与 `dsh-ledger-memory: file:./vendor/dsh-ledger-memory`，`bundledDependencies` 含 `dsh-ledger-memory`，`files` 含 `vendor`；`dsh.client.inject` 为 `@deepseek-ai/dsh-client-ui-conversation`、`@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar` |
 | `lib/projects.js` | 项目主数据校验（`normalizeProjectInput`）、记忆台账只读摘要（`readLedgerSummary`）、工作台项目视图合并（`buildProjectViews`） |
 
 ## 记忆台账运行时（第三方，随包携带的修补副本）

@@ -18,39 +18,56 @@ window.__ModuleLoader__.load({
      * reserved for "ready / active" status lights; everything else stays in
      * quiet slate tones so the graph itself carries the colour.
      */
+    /* Theme-aware palette: every colour is a CSS custom property defined in MK_THEME_CSS
+     * below. :root holds the light values; body[data-ds-dark-theme] restores the original
+     * dark slate palette, so the whole plugin follows the DSH theme automatically. */
     const PI = {
-      accent: '#d99a6c',
-      accentHover: '#e7ae84',
-      accentSoft: 'rgba(217,154,108,0.14)',
-      accentLine: 'rgba(217,154,108,0.45)',
-      accentRing: 'rgba(217,154,108,0.28)',
-      ok: '#7ee0c6',
-      surface: '#151b23',
-      base: '#0d1219',
-      text: '#e2e8f0',
-      secondary: '#94a3b8',
-      muted: '#64748b',
-      border: 'rgba(148,163,184,0.24)',
-      borderSoft: 'rgba(148,163,184,0.14)',
-      hover: 'rgba(148,163,184,0.12)',
-      active: 'rgba(148,163,184,0.16)',
+      accent: 'var(--mk-accent)',
+      accentHover: 'var(--mk-accent-hover)',
+      accentSoft: 'var(--mk-accent-soft)',
+      accentLine: 'var(--mk-accent-line)',
+      accentRing: 'var(--mk-accent-ring)',
+      ok: 'var(--mk-ok)',
+      surface: 'var(--mk-surface)',
+      base: 'var(--mk-base)',
+      text: 'var(--mk-text)',
+      secondary: 'var(--mk-text-2)',
+      muted: 'var(--mk-text-3)',
+      border: 'var(--mk-border)',
+      borderSoft: 'var(--mk-border-soft)',
+      hover: 'var(--mk-hover)',
+      active: 'var(--mk-active)',
       font: '"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC","Hiragino Sans GB","Source Han Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
     };
 
+    const MK_THEME_CSS = [
+      ':root{--mk-base:#ffffff;--mk-surface:#f7f8fa;--mk-text:#1f2328;--mk-text-2:#4b5563;--mk-text-3:#6b7280;--mk-border:rgba(15,23,42,0.18);--mk-border-soft:rgba(15,23,42,0.10);--mk-hover:rgba(15,23,42,0.06);--mk-active:rgba(15,23,42,0.10);--mk-accent:#a85a24;--mk-accent-hover:#8f4a1c;--mk-accent-ink:#8f4a1c;--mk-accent-soft:rgba(168,90,36,0.10);--mk-accent-line:rgba(168,90,36,0.42);--mk-accent-ring:rgba(168,90,36,0.24);--mk-on-accent:#ffffff;--mk-ok:#0a7a64;--mk-ok-soft:rgba(10,122,100,0.08);--mk-ok-line:rgba(10,122,100,0.32);--mk-warn:#92400e;--mk-warn-soft:rgba(180,83,9,0.08);--mk-warn-line:rgba(180,83,9,0.32);--mk-danger:#b91c1c;--mk-danger-soft:rgba(185,28,28,0.07);--mk-danger-line:rgba(185,28,28,0.30);--mk-focus-ring:rgba(168,90,36,0.16);--mk-toolbar-bg:rgba(15,23,42,0.03);--mk-graph-label-bg:rgba(255,255,255,0.95);--mk-graph-label-text:rgba(31,35,40,0.88);--mk-graph-label-focus:#8f4a1c;--mk-kind-decision:#a85a24;--mk-kind-lesson:#b91c1c;--mk-kind-fact:#0a7a64;--mk-kind-state:#92400e;--mk-kind-journal:#6d28d9;--mk-kind-note:#1d4ed8;--mk-kind-goal:#b45309;--mk-kind-fallback:#4b5563;--mk-edge-near:rgba(29,78,216,0.55);--mk-edge-tag:rgba(168,90,36,0.60);--mk-edge-supersede:rgba(185,28,28,0.80)}',
+      'body[data-ds-dark-theme]{--mk-base:#0d1219;--mk-surface:#151b23;--mk-text:#e2e8f0;--mk-text-2:#94a3b8;--mk-text-3:#64748b;--mk-border:rgba(148,163,184,0.24);--mk-border-soft:rgba(148,163,184,0.14);--mk-hover:rgba(148,163,184,0.12);--mk-active:rgba(148,163,184,0.16);--mk-accent:#d99a6c;--mk-accent-hover:#e7ae84;--mk-accent-ink:#f3e4d7;--mk-accent-soft:rgba(217,154,108,0.14);--mk-accent-line:rgba(217,154,108,0.45);--mk-accent-ring:rgba(217,154,108,0.28);--mk-on-accent:#1a1208;--mk-ok:#7ee0c6;--mk-ok-soft:rgba(126,224,198,0.10);--mk-ok-line:rgba(126,224,198,0.35);--mk-warn:#e6c884;--mk-warn-soft:rgba(230,200,132,0.10);--mk-warn-line:rgba(230,200,132,0.35);--mk-danger:#e58b8b;--mk-danger-soft:rgba(229,139,139,0.10);--mk-danger-line:rgba(229,139,139,0.35);--mk-focus-ring:rgba(217,154,108,0.16);--mk-toolbar-bg:rgba(13,18,25,0.55);--mk-graph-label-bg:rgba(15,20,27,0.94);--mk-graph-label-text:rgba(226,232,240,0.86);--mk-graph-label-focus:#f2e4d8;--mk-kind-decision:#d99a6c;--mk-kind-lesson:#e07a7a;--mk-kind-fact:#7ee0c6;--mk-kind-state:#e6c884;--mk-kind-journal:#b3a1d6;--mk-kind-note:#8fb6d9;--mk-kind-goal:#f0b27a;--mk-kind-fallback:#94a3b8;--mk-edge-near:rgba(143,182,217,0.55);--mk-edge-tag:rgba(217,154,108,0.55);--mk-edge-supersede:rgba(224,122,122,0.85)}',
+    ].join('\n');
+
+    function ensureThemeCss() {
+      if (typeof document === 'undefined' || !document.head) return;
+      if (document.getElementById('mk-theme-vars')) return;
+      const style = document.createElement('style');
+      style.id = 'mk-theme-vars';
+      style.textContent = MK_THEME_CSS;
+      document.head.appendChild(style);
+    }
+
     const KIND_META = {
-      decision: { label: '决策', color: '#d99a6c' },
-      lesson: { label: '教训', color: '#e07a7a' },
-      fact: { label: '事实', color: '#7ee0c6' },
-      state: { label: '状态', color: '#e6c884' },
-      journal: { label: '流水', color: '#b3a1d6' },
-      note: { label: '笔记', color: '#8fb6d9' },
-      goal: { label: '目标', color: '#f0b27a' },
+      decision: { label: '决策', color: 'var(--mk-kind-decision)' },
+      lesson: { label: '教训', color: 'var(--mk-kind-lesson)' },
+      fact: { label: '事实', color: 'var(--mk-kind-fact)' },
+      state: { label: '状态', color: 'var(--mk-kind-state)' },
+      journal: { label: '流水', color: 'var(--mk-kind-journal)' },
+      note: { label: '笔记', color: 'var(--mk-kind-note)' },
+      goal: { label: '目标', color: 'var(--mk-kind-goal)' },
     };
-    const FALLBACK_COLOR = '#94a3b8';
+    const FALLBACK_COLOR = 'var(--mk-kind-fallback)';
     const EDGE_META = {
-      near: { label: '语义相近', color: 'rgba(143,182,217,0.55)' },
-      tag: { label: '共同标签', color: 'rgba(217,154,108,0.55)' },
-      supersede: { label: '取代', color: 'rgba(224,122,122,0.85)', dash: '5 3' },
+      near: { label: '语义相近', color: 'var(--mk-edge-near)' },
+      tag: { label: '共同标签', color: 'var(--mk-edge-tag)' },
+      supersede: { label: '取代', color: 'var(--mk-edge-supersede)', dash: '5 3' },
     };
     const STATUS_LABEL = { active: '在用', superseded: '已被取代', archived: '已归档' };
 
@@ -79,7 +96,7 @@ window.__ModuleLoader__.load({
      */
     const NATIVE_SELECT_STYLE = {
       background: PI.surface, backgroundColor: PI.surface, color: PI.text,
-      colorScheme: 'dark', cursor: 'pointer',
+      cursor: 'pointer',
     };
     const NATIVE_OPTION_STYLE = {
       background: PI.surface, backgroundColor: PI.surface, color: PI.text,
@@ -272,7 +289,7 @@ window.__ModuleLoader__.load({
           height: 28, padding: '0 9px', marginRight: 4,
           border: `1px solid ${hover ? TOKEN.accentLine : TOKEN.border}`, borderRadius: 8,
           background: hover ? TOKEN.accentSoft : 'transparent',
-          color: hover ? '#f3e4d7' : TOKEN.dim,
+          color: hover ? 'var(--mk-accent-ink)' : TOKEN.dim,
           font: 'inherit', fontSize: 12, lineHeight: '1', whiteSpace: 'nowrap',
           cursor: 'pointer', transition: 'background-color .15s ease, border-color .15s ease, color .15s ease',
         },
@@ -393,6 +410,27 @@ window.__ModuleLoader__.load({
         if (canvas.height !== pixelH) canvas.height = pixelH;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
+        // Theme-aware canvas colours: read the CSS custom properties in effect right now
+        // (canvas cannot use var()), so the 3D view follows light/dark switches.
+        const cs = window.getComputedStyle(canvas);
+        const cssVar = (name, fallback) => {
+          const value = cs.getPropertyValue(name).trim();
+          return value || fallback;
+        };
+        const parseHex = (value, fallback) => {
+          const m = /^#([0-9a-fA-F]{6})$/.exec(String(value || '').trim());
+          if (!m) return fallback;
+          const n = parseInt(m[1], 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        };
+        const kindRgb = (kind) => parseHex(cssVar('--mk-kind-' + kind, ''), KIND_RGB[kind] ?? FALLBACK_RGB);
+        const edgeRgb = (kind) => (kind === 'near' ? kindRgb('note') : kind === 'tag' ? kindRgb('decision') : kindRgb('lesson'));
+        const accentRgb = parseHex(cssVar('--mk-accent', ''), [217, 154, 108]);
+        const textRgb = parseHex(cssVar('--mk-text', ''), [226, 232, 240]);
+        const mutedRgb = parseHex(cssVar('--mk-kind-fallback', ''), [148, 163, 184]);
+        const labelBg = cssVar('--mk-graph-label-bg', 'rgba(15,20,27,0.94)');
+        const labelText = cssVar('--mk-graph-label-text', 'rgba(226,232,240,0.86)');
+        const labelFocus = cssVar('--mk-graph-label-focus', '#f2e4d8');
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         projectedRef.current = [];
@@ -458,7 +496,7 @@ window.__ModuleLoader__.load({
             : false;
           if (focusId && !touchesFocus) continue;
 
-          const rgb = EDGE_RGB[edge.kind] ?? EDGE_RGB.near;
+          const rgb = edgeRgb(edge.kind);
           const supersede = edge.kind === 'supersede';
           let alpha;
           let width;
@@ -492,7 +530,7 @@ window.__ModuleLoader__.load({
           const isFocus = id === focusId;
           const isNeighbour = neighbours.has(id);
           const dimmed = Boolean(focusId) && !isFocus && !isSelected && !isNeighbour;
-          const rgb = KIND_RGB[node.kind] ?? FALLBACK_RGB;
+          const rgb = kindRgb(node.kind);
 
           let alpha = 0.42 + 0.58 * depthT;
           if (node.status === 'archived') alpha *= 0.55;
@@ -513,13 +551,13 @@ window.__ModuleLoader__.load({
           if (isSelected || isHovered) {
             ctx.beginPath();
             ctx.arc(sx, sy, r + 5, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(217,154,108,0.95)';
+            ctx.strokeStyle = rgba(accentRgb, 0.95);
             ctx.lineWidth = 1.8;
             ctx.stroke();
           } else if (isNeighbour) {
             ctx.beginPath();
             ctx.arc(sx, sy, r + 3, 0, Math.PI * 2);
-            ctx.strokeStyle = 'rgba(232,234,240,0.38)';
+            ctx.strokeStyle = rgba(textRgb, 0.38);
             ctx.lineWidth = 1;
             ctx.stroke();
           }
@@ -549,14 +587,14 @@ window.__ModuleLoader__.load({
             bx = clamp(bx, 4, Math.max(4, w - boxW - 4));
             by = clamp(by, 4, Math.max(4, h - boxH - 4));
             roundedRectPath(ctx, bx, by, boxW, boxH, 6);
-            ctx.fillStyle = 'rgba(15,20,27,0.94)';
+            ctx.fillStyle = labelBg;
             ctx.fill();
             ctx.strokeStyle = item.id === focusId
-              ? 'rgba(217,154,108,0.68)'
-              : 'rgba(148,163,184,0.24)';
+              ? rgba(accentRgb, 0.68)
+              : rgba(mutedRgb, 0.24);
             ctx.lineWidth = 1;
             ctx.stroke();
-            ctx.fillStyle = item.id === focusId ? '#f2e4d8' : 'rgba(226,232,240,0.86)';
+            ctx.fillStyle = item.id === focusId ? labelFocus : labelText;
             ctx.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
           }
         }
@@ -612,6 +650,13 @@ window.__ModuleLoader__.load({
         }
         const onWindowResize = () => draw();
         window.addEventListener('resize', onWindowResize);
+        // Redraw when DSH switches between light and dark while the graph is open:
+        // the stylesheet flips --mk-* at once, the canvas colours are read at draw time.
+        let themeObserver = null;
+        if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
+          themeObserver = new MutationObserver(() => draw());
+          themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] });
+        }
 
         const onWheel = (event) => {
           event.preventDefault();
@@ -635,6 +680,7 @@ window.__ModuleLoader__.load({
 
         return () => {
           if (observer) observer.disconnect();
+          if (themeObserver) themeObserver.disconnect();
           window.removeEventListener('resize', onWindowResize);
           canvas.removeEventListener('wheel', onWheel);
         };
@@ -747,7 +793,7 @@ window.__ModuleLoader__.load({
         style: {
           position: 'absolute', right: 12, bottom: 16,
           pointerEvents: 'none', userSelect: 'none',
-          fontSize: 11, lineHeight: 1.4, color: 'rgba(148,163,184,0.78)',
+          fontSize: 11, lineHeight: 1.4, color: 'var(--mk-text-3)',
           textAlign: 'right', maxWidth: 'calc(100% - 140px)',
         },
       }, '拖动旋转 · 右键 / Shift 拖动平移 · 滚轮缩放 · 点节点看内容'));
@@ -944,7 +990,7 @@ window.__ModuleLoader__.load({
         style: {
           display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8,
           padding: '8px 16px', borderBottom: `1px solid ${TOKEN.borderSoft}`,
-          background: 'rgba(13,18,25,0.55)',
+          background: 'var(--mk-toolbar-bg)',
         },
       },
       h('select', {
@@ -992,7 +1038,7 @@ window.__ModuleLoader__.load({
       if (phase === 'loading') {
         canvas = h('div', { style: { padding: 24, color: TOKEN.dim, fontSize: 12 } }, '正在读取记忆库…');
       } else if (phase === 'error') {
-        canvas = h('div', { style: { padding: 24, color: '#e07a7a', fontSize: 12, whiteSpace: 'pre-wrap' } },
+        canvas = h('div', { style: { padding: 24, color: 'var(--mk-kind-lesson)', fontSize: 12, whiteSpace: 'pre-wrap' } },
           `读取失败：${error}`,
           h('div', { style: { marginTop: 10 } },
             h(GraphButton, { title: '重试', onClick: () => load(), children: '重试' })));
@@ -1027,7 +1073,7 @@ window.__ModuleLoader__.load({
         ? h('div', { style: { color: TOKEN.faint } },
           '节点大小跟正文长度相关；虚线圆表示这条记录已被更新的一条取代。拖动旋转，右键或按住 Shift 拖动平移，滚轮缩放；悬停或点选节点会高亮与它相连的连线并显示标签。')
         : entryError
-          ? h('div', { style: { color: '#e07a7a', whiteSpace: 'pre-wrap' } }, `读取失败：${entryError}`)
+          ? h('div', { style: { color: 'var(--mk-kind-lesson)', whiteSpace: 'pre-wrap' } }, `读取失败：${entryError}`)
           : !entry
             ? h('div', { style: { color: TOKEN.faint } }, '读取中…')
             : h('div', null,
@@ -1039,7 +1085,7 @@ window.__ModuleLoader__.load({
                 style: {
                   display: 'inline-flex', alignItems: 'center', gap: 5, padding: '1px 8px',
                   borderRadius: 999, fontSize: 11, color: kindMeta(entry.kind).color,
-                  border: `1px solid ${kindMeta(entry.kind).color}55`,
+                  border: `1px solid color-mix(in srgb, ${kindMeta(entry.kind).color} 34%, transparent)`,
                 },
               }, kindMeta(entry.kind).label),
               h('span', {
@@ -1073,7 +1119,7 @@ window.__ModuleLoader__.load({
               h('div', { style: { marginTop: 12, fontSize: 11, color: TOKEN.faint } },
                 `更新于 ${shortDate(entry.updated_at)}`),
               entry.superseded_by
-                ? h('div', { style: { marginTop: 8, fontSize: 11, color: '#e07a7a' } },
+                ? h('div', { style: { marginTop: 8, fontSize: 11, color: 'var(--mk-kind-lesson)' } },
                   `这条已被 #${entry.superseded_by} 取代`,
                   h('button', {
                     type: 'button',
@@ -1140,25 +1186,25 @@ window.__ModuleLoader__.load({
     const WORKBENCH_CSS = [
       '.mk-wb *{box-sizing:border-box}',
       '.mk-wb-input{transition:border-color .15s ease,box-shadow .15s ease}',
-      '.mk-wb-input::placeholder{color:#64748b}',
-      '.mk-wb-input:focus{border-color:#d99a6c !important;box-shadow:0 0 0 3px rgba(217,154,108,.16)}',
+      '.mk-wb-input::placeholder{color:var(--mk-text-3)}',
+      '.mk-wb-input:focus{border-color:var(--mk-accent) !important;box-shadow:0 0 0 3px var(--mk-focus-ring)}',
       '.mk-wb-btn{cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease}',
       '.mk-wb-btn:disabled{opacity:.45;cursor:not-allowed}',
-      '.mk-wb-btn.primary:hover:not(:disabled){background:#e7ae84 !important;border-color:#e7ae84 !important}',
-      '.mk-wb-btn.ghost:hover:not(:disabled){background:rgba(148,163,184,.12) !important;color:#e2e8f0 !important;border-color:rgba(148,163,184,.4) !important}',
-      '.mk-wb-row:hover{background:rgba(148,163,184,.05)}',
-      '.mk-wb-scroll{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.3) transparent}',
+      '.mk-wb-btn.primary:hover:not(:disabled){background:var(--mk-accent-hover) !important;border-color:var(--mk-accent-hover) !important}',
+      '.mk-wb-btn.ghost:hover:not(:disabled){background:var(--mk-hover) !important;color:var(--mk-text) !important;border-color:var(--mk-border) !important}',
+      '.mk-wb-row:hover{background:var(--mk-toolbar-bg)}',
+      '.mk-wb-scroll{scrollbar-width:thin;scrollbar-color:var(--mk-border) transparent}',
     ].join('\n');
 
     const wbInput = (extra) => ({
       width: '100%', height: 34, padding: '0 10px', borderRadius: 8,
       border: `1px solid ${PI.border}`, background: PI.base, color: PI.text,
-      font: 'inherit', fontSize: 13, outline: 'none', colorScheme: 'dark', ...extra,
+      font: 'inherit', fontSize: 13, outline: 'none', ...extra,
     });
     const wbBtn = (kind, extra) => kind === 'primary'
       ? {
         height: 34, padding: '0 16px', borderRadius: 8, border: `1px solid ${PI.accent}`,
-        background: PI.accent, color: '#1a1208', font: 'inherit', fontSize: 13, fontWeight: 600,
+        background: PI.accent, color: 'var(--mk-on-accent)', font: 'inherit', fontSize: 13, fontWeight: 600,
         whiteSpace: 'nowrap', ...extra,
       }
       : {
@@ -1186,38 +1232,38 @@ window.__ModuleLoader__.load({
     // Modified by dsh-memory-kit contributors 2026-12-30: restyle the embedded ledger board
     // so that it shares the workbench palette (warm orange accent / mint status / dark slate).
     const LEDGER_EMBED_CSS = [
-      '.mk-wb .plb-board{height:auto;min-height:0;overflow:visible;padding:0;background:transparent;color:#e2e8f0;font-size:13px;line-height:1.55;font-family:inherit}',
+      '.mk-wb .plb-board{height:auto;min-height:0;overflow:visible;padding:0;background:transparent;color:var(--mk-text);font-size:13px;line-height:1.55;font-family:inherit}',
       '.mk-wb .plb-board *{box-sizing:border-box}',
       '.mk-wb .plb-board .plb-head,.mk-wb .plb-board .plb-actions,.mk-wb .plb-board .plb-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-      '.mk-wb .plb-board input,.mk-wb .plb-board select,.mk-wb .plb-board textarea,.mk-wb .plb-board .plb-button{font:inherit;color:#e2e8f0;background:#0d1219;border:1px solid rgba(255,255,255,0.10);border-radius:8px;padding:7px 10px;max-width:100%;min-width:0}',
-      '.mk-wb .plb-board input::placeholder,.mk-wb .plb-board textarea::placeholder{color:#7b8794}',
-      '.mk-wb .plb-board input:focus-visible,.mk-wb .plb-board textarea:focus-visible,.mk-wb .plb-board select:focus-visible,.mk-wb .plb-board .plb-button:focus-visible{outline:2px solid #d99a6c;outline-offset:2px}',
-      '.mk-wb .plb-board .plb-button{cursor:pointer;min-height:32px;text-align:left;background:#151b23}',
-      '.mk-wb .plb-board .plb-button:hover:not(:disabled){border-color:rgba(217,154,108,0.5);color:#d99a6c}',
+      '.mk-wb .plb-board input,.mk-wb .plb-board select,.mk-wb .plb-board textarea,.mk-wb .plb-board .plb-button{font:inherit;color:var(--mk-text);background:var(--mk-base);border:1px solid var(--mk-border);border-radius:8px;padding:7px 10px;max-width:100%;min-width:0}',
+      '.mk-wb .plb-board input::placeholder,.mk-wb .plb-board textarea::placeholder{color:var(--mk-text-3)}',
+      '.mk-wb .plb-board input:focus-visible,.mk-wb .plb-board textarea:focus-visible,.mk-wb .plb-board select:focus-visible,.mk-wb .plb-board .plb-button:focus-visible{outline:2px solid var(--mk-accent);outline-offset:2px}',
+      '.mk-wb .plb-board .plb-button{cursor:pointer;min-height:32px;text-align:left;background:var(--mk-surface)}',
+      '.mk-wb .plb-board .plb-button:hover:not(:disabled){border-color:rgba(217,154,108,0.5);color:var(--mk-accent)}',
       '.mk-wb .plb-board .plb-button:disabled{opacity:0.5;cursor:not-allowed}',
-      '.mk-wb .plb-board .plb-primary,.mk-wb .plb-board .plb-button[aria-current="true"]{border-color:#d99a6c;color:#d99a6c;background:rgba(217,154,108,0.14);font-weight:600}',
-      '.mk-wb .plb-board .plb-tabs{gap:6px;margin:4px 0 14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.06)}',
+      '.mk-wb .plb-board .plb-primary,.mk-wb .plb-board .plb-button[aria-current="true"]{border-color:var(--mk-accent);color:var(--mk-accent);background:var(--mk-accent-soft);font-weight:600}',
+      '.mk-wb .plb-board .plb-tabs{gap:6px;margin:4px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--mk-border-soft)}',
       '.mk-wb .plb-board .plb-grid{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:16px}',
       '.mk-wb .plb-board .plb-nav{min-width:0}',
-      '.mk-wb .plb-board .plb-nav h3{font-size:13px;font-weight:600;color:#e2e8f0;margin:0 0 8px}',
+      '.mk-wb .plb-board .plb-nav h3{font-size:13px;font-weight:600;color:var(--mk-text);margin:0 0 8px}',
       '.mk-wb .plb-board .plb-nav input{width:100%;margin-bottom:8px}',
       '.mk-wb .plb-board .plb-list{display:flex;flex-direction:column;gap:4px;max-height:55vh;overflow:auto}',
       '.mk-wb .plb-board .plb-list .plb-button{white-space:normal;overflow-wrap:anywhere;text-align:left}',
-      '.mk-wb .plb-board .plb-editor{min-width:0;display:flex;flex-direction:column;gap:10px;background:#151b23;border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:16px 18px}',
-      '.mk-wb .plb-board .plb-editor h3{font-size:15px;font-weight:600;color:#e2e8f0;margin:0}',
-      '.mk-wb .plb-board .plb-text{width:100%;min-height:320px;font-family:ui-monospace,monospace !important;background:#0d1219;color:#e2e8f0;line-height:1.7}',
+      '.mk-wb .plb-board .plb-editor{min-width:0;display:flex;flex-direction:column;gap:10px;background:var(--mk-surface);border:1px solid var(--mk-border-soft);border-radius:12px;padding:16px 18px}',
+      '.mk-wb .plb-board .plb-editor h3{font-size:15px;font-weight:600;color:var(--mk-text);margin:0}',
+      '.mk-wb .plb-board .plb-text{width:100%;min-height:320px;font-family:ui-monospace,monospace !important;background:var(--mk-base);color:var(--mk-text);line-height:1.7}',
       '.mk-wb .plb-board .plb-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}',
       '.mk-wb .plb-board .plb-field{display:flex;flex-direction:column;gap:4px}',
       '.mk-wb .plb-board .plb-field textarea{min-height:82px}',
       '.mk-wb .plb-board .plb-wide{grid-column:1/-1}',
-      '.mk-wb .plb-board .plb-notice{padding:10px 12px;margin:8px 0;border:1px solid rgba(217,154,108,0.3);border-radius:8px;background:rgba(217,154,108,0.08);overflow-wrap:anywhere}',
-      '.mk-wb .plb-board .plb-error{color:#e58b8b;border-color:rgba(229,139,139,0.4);background:rgba(229,139,139,0.08)}',
-      '.mk-wb .plb-board .plb-muted{color:#7b8794;font-size:12px}',
-      '.mk-wb .plb-board .plb-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;padding:12px;background:#0d1219;color:#cbd5e1;border:1px solid rgba(255,255,255,0.08);border-radius:8px}',
+      '.mk-wb .plb-board .plb-notice{padding:10px 12px;margin:8px 0;border:1px solid var(--mk-accent-line);border-radius:8px;background:var(--mk-accent-soft);overflow-wrap:anywhere}',
+      '.mk-wb .plb-board .plb-error{color:var(--mk-danger);border-color:var(--mk-danger-line);background:var(--mk-danger-soft)}',
+      '.mk-wb .plb-board .plb-muted{color:var(--mk-text-3);font-size:12px}',
+      '.mk-wb .plb-board .plb-preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto;padding:12px;background:var(--mk-base);color:var(--mk-text-2);border:1px solid var(--mk-border-soft);border-radius:8px}',
       '.mk-wb .plb-board .plb-searchbox{flex:1;min-width:180px !important}',
-      '.mk-wb .plb-board .plb-snippet{display:block;font-size:12px;color:#7b8794;margin-top:3px}',
-      '.mk-wb .plb-board .plb-project{flex:1;max-width:520px !important;background:#0d1219;color:#e2e8f0}',
-      '.mk-wb .plb-board option{background:#151b23;color:#e2e8f0}',
+      '.mk-wb .plb-board .plb-snippet{display:block;font-size:12px;color:var(--mk-text-3);margin-top:3px}',
+      '.mk-wb .plb-board .plb-project{flex:1;max-width:520px !important;background:var(--mk-base);color:var(--mk-text)}',
+      '.mk-wb .plb-board option{background:var(--mk-surface);color:var(--mk-text)}',
       '.mk-wb .plb-board .plb-drafts{margin:8px 0}',
       '.mk-wb .plb-board .plb-drafts summary{cursor:pointer}',
       '@media(max-width:700px){.mk-wb .plb-board .plb-grid{grid-template-columns:minmax(0,1fr)}.mk-wb .plb-board .plb-list{max-height:220px}.mk-wb .plb-board .plb-text{min-height:220px}}',
@@ -1385,10 +1431,10 @@ window.__ModuleLoader__.load({
 
       const chip = (text, tone) => {
         const tones = {
-          ok: { color: PI.ok, background: 'rgba(126,224,198,0.10)', border: '1px solid rgba(126,224,198,0.35)' },
+          ok: { color: PI.ok, background: 'var(--mk-ok-soft)', border: '1px solid var(--mk-ok-line)' },
           accent: { color: PI.accent, background: PI.accentSoft, border: `1px solid ${PI.accentLine}` },
-          warn: { color: '#e6c884', background: 'rgba(230,200,132,0.10)', border: '1px solid rgba(230,200,132,0.35)' },
-          danger: { color: '#e58b8b', background: 'rgba(229,139,139,0.10)', border: '1px solid rgba(229,139,139,0.35)' },
+          warn: { color: 'var(--mk-warn)', background: 'var(--mk-warn-soft)', border: '1px solid var(--mk-warn-line)' },
+          danger: { color: 'var(--mk-danger)', background: 'var(--mk-danger-soft)', border: '1px solid var(--mk-danger-line)' },
           muted: { color: PI.muted, background: 'transparent', border: `1px solid ${PI.borderSoft}` },
         };
         return h('span', {
@@ -1437,8 +1483,8 @@ window.__ModuleLoader__.load({
           position: 'sticky', top: 0, zIndex: 30,
           display: 'flex', alignItems: 'flex-start', gap: 12, justifyContent: 'space-between',
           padding: '12px 16px', borderRadius: 10, marginBottom: 14, fontSize: 13, lineHeight: 1.6,
-          border: `1px solid ${notice.kind === 'err' ? 'rgba(229,139,139,0.4)' : notice.kind === 'reveal' ? PI.accentLine : 'rgba(126,224,198,0.4)'}`,
-          background: notice.kind === 'err' ? 'rgba(229,139,139,0.08)' : notice.kind === 'reveal' ? PI.accentSoft : 'rgba(126,224,198,0.07)',
+          border: `1px solid ${notice.kind === 'err' ? 'var(--mk-danger-line)' : notice.kind === 'reveal' ? PI.accentLine : 'var(--mk-ok-line)'}`,
+          background: notice.kind === 'err' ? 'var(--mk-danger-soft)' : notice.kind === 'reveal' ? PI.accentSoft : 'var(--mk-ok-soft)',
           color: PI.text,
         },
       },
@@ -1454,7 +1500,7 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', className: 'mk-wb-btn ghost', onClick: () => setNotice(null), style: wbBtn('ghost'), 'aria-label': '关闭提示' }, '关闭')) : null;
 
       const fetchBanner = fetchError ? h('div', {
-        style: { padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 12.5, lineHeight: 1.6, border: '1px solid rgba(229,139,139,0.4)', background: 'rgba(229,139,139,0.08)', color: '#e58b8b', wordBreak: 'break-word' },
+        style: { padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 12.5, lineHeight: 1.6, border: '1px solid var(--mk-danger-line)', background: 'var(--mk-danger-soft)', color: 'var(--mk-danger)', wordBreak: 'break-word' },
       }, `读取工作台状态失败：${fetchError}`) : null;
 
       const counts = mem.counts || {};
@@ -1490,7 +1536,7 @@ window.__ModuleLoader__.load({
         h('div', { style: { fontSize: 13, color: PI.secondary, lineHeight: 1.8, wordBreak: 'break-all' } },
           '当前配置的后端：', h('b', { style: { color: PI.text } }, kit.adapter === 'sqlite' ? 'SQLite（旧数据源，仅迁移兼容）' : 'MariaDB 11.8.8'),
           ` · 配置文件 ${kit.configFile || ''}`),
-        h('div', { style: { marginTop: 8, padding: '10px 12px', borderRadius: 8, background: PI.base, border: `1px solid ${PI.borderSoft}`, fontSize: 12.5, color: '#e58b8b', lineHeight: 1.6, wordBreak: 'break-word' } }, mem.error || '未知错误'),
+        h('div', { style: { marginTop: 8, padding: '10px 12px', borderRadius: 8, background: PI.base, border: `1px solid ${PI.borderSoft}`, fontSize: 12.5, color: 'var(--mk-danger)', lineHeight: 1.6, wordBreak: 'break-word' } }, mem.error || '未知错误'),
         h('ol', { style: { margin: '12px 0 0', paddingLeft: 20, fontSize: 13, color: PI.secondary, lineHeight: 1.9 } },
           h('li', null, '加载安装技能 ', h('code', { style: wbCode }, 'dsh-memory-kit-mariadb-install'), '，让 agent 运行脚本安装 MariaDB 11.8.8 实例（校验下载、初始化、建库建账号、写入配置）。'),
           h('li', null, '本机已有 MariaDB 11.8.8 实例：在本页下方「MariaDB 实例与数据库」建库、再建账号并授权，然后点「设为记忆库」。'),
@@ -1503,7 +1549,7 @@ window.__ModuleLoader__.load({
             type: 'button', className: 'mk-wb-btn primary', onClick: () => openStore.set(true), style: wbBtn('primary'),
           }, '打开 3D 记忆图谱')),
         mem.backend !== 'mariadb' ? h('div', {
-          style: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 8, background: 'rgba(230,200,132,0.08)', border: '1px solid rgba(230,200,132,0.3)', fontSize: 12.5, color: '#e6c884', lineHeight: 1.6, marginBottom: 12 },
+          style: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 12px', borderRadius: 8, background: 'var(--mk-warn-soft)', border: '1px solid var(--mk-warn-line)', fontSize: 12.5, color: 'var(--mk-warn)', lineHeight: 1.6, marginBottom: 12 },
         }, '当前仍指向旧 SQLite 数据源（仅用于旧数据读取与迁移）。请加载迁移技能 dsh-memory-kit-migrate，把数据导入 MariaDB 11.8.8 后切换到新库。') : null,
         h('div', { style: { fontSize: 12.5, color: PI.secondary, marginBottom: 10, lineHeight: 1.6 } },
           `项目 ${mem.project || kit.project || 'default'} · 共 ${counts.total ?? 0} 条记忆 · ${mem.embeddedRows ?? 0} 条带向量 · 显示最近 ${recent.length} 条`),
@@ -1516,7 +1562,7 @@ window.__ModuleLoader__.load({
             h('span', { style: { color: PI.text, fontWeight: db.current ? 600 : 500, fontSize: 13 } }, db.name),
             db.current ? chip('当前记忆库', 'accent') : null,
             db.memoryEntries !== null ? chip(`记忆表 ${db.memoryEntries} 条`, 'muted') : null)),
-        h('td', { style: { ...wbTd, color: db.utf8mb4 ? PI.secondary : '#e6c884', whiteSpace: 'nowrap' } }, `${db.charset} / ${db.collation}`),
+        h('td', { style: { ...wbTd, color: db.utf8mb4 ? PI.secondary : 'var(--mk-warn)', whiteSpace: 'nowrap' } }, `${db.charset} / ${db.collation}`),
         h('td', { style: { ...wbTd, color: PI.secondary, whiteSpace: 'nowrap' } }, `${db.tables} 表 · ${db.sizeMb < 0.01 ? '< 0.01' : db.sizeMb} MB`),
         h('td', { style: { ...wbTd, color: PI.secondary, whiteSpace: 'nowrap' } }, db.memoryEntries === null ? '—' : `${db.activeEntries ?? 0} 在用 / ${db.memoryEntries} 总`),
         h('td', { style: { ...wbTd, textAlign: 'right', whiteSpace: 'nowrap' } },
@@ -1573,7 +1619,7 @@ window.__ModuleLoader__.load({
       const accForm = isAdmin ? h('div', { style: { marginTop: 16, paddingTop: 16, borderTop: `1px solid ${PI.borderSoft}` } },
         eyebrow('建立数据库账号并授权'),
         !databases.length
-          ? h('div', { style: { fontSize: 12.5, color: '#e6c884' } }, '还没有可选的业务数据库，请先在上方建立数据库。')
+          ? h('div', { style: { fontSize: 12.5, color: 'var(--mk-warn)' } }, '还没有可选的业务数据库，请先在上方建立数据库。')
           : h('div', { style: { display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' } },
             field('账号名', h('input', {
               className: 'mk-wb-input', value: accUser, placeholder: '例如 dsh_memory_agent2', spellCheck: false, autoComplete: 'off',
@@ -1609,13 +1655,13 @@ window.__ModuleLoader__.load({
         sectionHead('MariaDB 实例与数据库', reachable ? `${server.host}:${server.port} · 管理员连接${isAdmin ? '可用' : '不可用（只读视图）'}` : `目标 ${kit.host || '—'}:${kit.port || ''}`),
         !reachable
           ? h('div', { style: { fontSize: 13, color: PI.secondary, lineHeight: 1.7 } },
-            h('div', { style: { padding: '10px 12px', borderRadius: 8, background: PI.base, border: `1px solid ${PI.borderSoft}`, color: '#e58b8b', fontSize: 12.5, wordBreak: 'break-word' } }, server.error || '无法连接 MariaDB'),
+            h('div', { style: { padding: '10px 12px', borderRadius: 8, background: PI.base, border: `1px solid ${PI.borderSoft}`, color: 'var(--mk-danger)', fontSize: 12.5, wordBreak: 'break-word' } }, server.error || '无法连接 MariaDB'),
             server.adminError ? h('div', { style: { marginTop: 8, fontSize: 12, color: PI.muted, wordBreak: 'break-word' } }, `管理员连接：${server.adminError}`) : null,
             h('div', { style: { marginTop: 10 } },
               '先加载安装技能 dsh-memory-kit-mariadb-install 安装并启动 MariaDB 11.8.8 实例；已有实例则检查 config.json 的 mariadb.host / port / user / passwordFile 是否正确。'))
           : [
             !isAdmin ? h('div', {
-              style: { fontSize: 12.5, color: '#e6c884', background: 'rgba(230,200,132,0.08)', border: '1px solid rgba(230,200,132,0.3)', borderRadius: 8, padding: '9px 12px', marginBottom: 12, lineHeight: 1.6, wordBreak: 'break-word' },
+              style: { fontSize: 12.5, color: 'var(--mk-warn)', background: 'var(--mk-warn-soft)', border: '1px solid var(--mk-warn-line)', borderRadius: 8, padding: '9px 12px', marginBottom: 12, lineHeight: 1.6, wordBreak: 'break-word' },
             }, server.usersNote || '管理员连接不可用：当前只能查看数据库列表；建库、建账号、授权需要 config.json 中的管理员凭据（安装脚本会配置 adminUser / adminPasswordFile）。') : null,
             h('div', { style: { fontSize: 12.5, color: PI.secondary, marginBottom: 8 } },
               `数据库（${databases.length} 个业务库${systemCount ? `，已隐藏 ${systemCount} 个系统库` : ''}）`),
@@ -1660,8 +1706,8 @@ window.__ModuleLoader__.load({
             h('div', { style: { display: 'flex', gap: 8 } },
               h('button', { type: 'button', className: 'mk-wb-btn primary', onClick: () => openProjectEditor(null), style: wbBtn('primary') }, '新建项目'),
               h('button', { type: 'button', className: 'mk-wb-btn ghost', onClick: () => load(), style: wbBtn('ghost') }, '刷新'))),
-          state && state.projects && state.projects.error ? h('div', { style: { color: '#e58b8b', fontSize: 12.5 } }, state.projects.error) : null,
-          state && state.projects && state.projects.supported === false ? h('div', { style: { color: '#e6c884', fontSize: 12.5, lineHeight: 1.7 } }, state.projects.note || '项目主数据需要 MariaDB 记忆库；当前后端为旧 SQLite 数据源。') : null,
+          state && state.projects && state.projects.error ? h('div', { style: { color: 'var(--mk-danger)', fontSize: 12.5 } }, state.projects.error) : null,
+          state && state.projects && state.projects.supported === false ? h('div', { style: { color: 'var(--mk-warn)', fontSize: 12.5, lineHeight: 1.7 } }, state.projects.note || '项目主数据需要 MariaDB 记忆库；当前后端为旧 SQLite 数据源。') : null,
           !projectItems.length ? h('div', { style: { fontSize: 13, color: PI.muted, padding: '4px 0' } }, '还没有项目。写入第一条记忆会自动登记项目，也可以点右上角「新建项目」。') : null,
           projectItems.length ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } }, projectItems.map((p) => {
             const c = p.counts || {};
@@ -1719,7 +1765,7 @@ window.__ModuleLoader__.load({
         h('style', null, LEDGER_EMBED_CSS),
         ledgerHandle && typeof ledgerHandle.LedgerBoard === 'function'
           ? h(ledgerHandle.LedgerBoard, { useSessions: props && props.useSessions })
-          : h('div', { style: { fontSize: 12.5, color: '#e6c884', lineHeight: 1.7, padding: '10px 12px', border: '1px solid rgba(230,200,132,0.3)', borderRadius: 8, background: 'rgba(230,200,132,0.08)' } },
+          : h('div', { style: { fontSize: 12.5, color: 'var(--mk-warn)', lineHeight: 1.7, padding: '10px 12px', border: '1px solid var(--mk-warn-line)', borderRadius: 8, background: 'var(--mk-warn-soft)' } },
             '记忆台账界面尚未加载（dsh-ledger-memory 客户端未就绪）。请确认随包插件已启用后刷新页面。'));
 
       const tabsBar = h('div', { role: 'tablist', style: { display: 'flex', gap: 4, marginBottom: 16, borderBottom: `1px solid ${PI.borderSoft}`, flexWrap: 'wrap' } },
@@ -1757,6 +1803,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        ensureThemeCss();
         ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
           name: 'conversation.session.header.utilities',
           id: 'memory-graph',

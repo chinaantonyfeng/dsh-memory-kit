@@ -278,7 +278,7 @@ test('host plugin: 13 tools, schemas valid, routes, tools work on a legacy SQLit
   assert.equal(routes.length, 0)
 })
 
-test('client module: registers under dsh-memory-kit in both slots, uses PI TOWER palette and dark native selects', async () => {
+test('client module: registers under dsh-memory-kit in both slots, uses PI TOWER palette, theme-aware tokens and themed native selects', async () => {
   const code = fs.readFileSync(path.join(REPO, 'client.js'), 'utf8')
   assert.equal(code.includes("@local/memory-graph"), false)
   assert.equal(code.includes('/dsh-memory-graph/'), false)
@@ -288,8 +288,18 @@ test('client module: registers under dsh-memory-kit in both slots, uses PI TOWER
   for (const token of ['#d99a6c', '#7ee0c6', '#151b23', '#0d1219', '#e2e8f0', '#94a3b8']) {
     assert.ok(code.includes(token), `expected PI TOWER palette token ${token}`)
   }
-  // Native select + option must be explicitly dark with color-scheme dark.
-  assert.match(code, /const NATIVE_SELECT_STYLE = \{[\s\S]*?background:\s*PI\.surface[\s\S]*?backgroundColor:\s*PI\.surface[\s\S]*?color:\s*PI\.text[\s\S]*?colorScheme:\s*'dark'/)
+  // Palette follows the DSH theme: :root carries the light values, body[data-ds-dark-theme] restores
+  // the original dark slate palette, and every PI token resolves through a --mk-* variable.
+  assert.match(code, /const PI = \{[\s\S]*?base: 'var\(--mk-base\)'[\s\S]*?text: 'var\(--mk-text\)'/)
+  assert.match(code, /:root\{--mk-base:#ffffff;[\s\S]*?--mk-text:#1f2328;/)
+  assert.match(code, /body\[data-ds-dark-theme\]\{--mk-base:#0d1219;[\s\S]*?--mk-text:#e2e8f0;/)
+  assert.match(code, /const MK_THEME_CSS = \[[\s\S]*?\n    \]\.join\('\\n'\)/)
+  assert.ok(code.includes('ensureThemeCss'), 'theme variable stylesheet must be injected once')
+  // Native select + option must use the PI tokens (no hardcoded dark color-scheme: they inherit the host scheme).
+  const nativeStart = code.indexOf('const NATIVE_SELECT_STYLE')
+  const nativeBlock = code.slice(nativeStart, code.indexOf('const NATIVE_OPTION_STYLE'))
+  assert.match(nativeBlock, /background:\s*PI\.surface[\s\S]*?backgroundColor:\s*PI\.surface[\s\S]*?color:\s*PI\.text/)
+  assert.ok(!nativeBlock.includes('colorScheme'), 'native selects must not pin colorScheme to dark')
   assert.match(code, /const NATIVE_OPTION_STYLE = \{[\s\S]*?background:\s*PI\.surface[\s\S]*?backgroundColor:\s*PI\.surface[\s\S]*?color:\s*PI\.text/)
   assert.match(code, /\.\.\.NATIVE_SELECT_STYLE/)
   assert.ok((code.match(/style:\s*NATIVE_OPTION_STYLE/g) ?? []).length >= 2, 'graph and workbench options set explicit dark styles')

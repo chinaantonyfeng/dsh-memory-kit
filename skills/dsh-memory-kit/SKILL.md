@@ -1,7 +1,7 @@
 ---
 name: dsh-memory-kit
 description: "Use when 用户要配置、使用或排障 dsh-memory-kit（DSH 长期记忆套件）：MariaDB 11.8.8 实例上的记忆系统、日常 memory_* 工作流、可选但推荐的 embedding 语义检索、左侧菜单「记忆系统管理」可视化工作台（看记忆系统、建库建账号授权）、3D 记忆图谱、导出导入与常见故障。安装实例见 dsh-memory-kit-mariadb-install；旧 SQLite 数据迁移见 dsh-memory-kit-migrate。"
-version: 0.2.0
+version: 0.2.1
 ---
 
 # dsh-memory-kit · Agent 使用手册（v0.2，MariaDB 11.8.8 优先）

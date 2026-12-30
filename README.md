@@ -8,7 +8,8 @@
 - **SQLite 只作旧数据源 / 迁移兼容**：显式 `adapter: "sqlite"` 仍可用于读取旧数据、作为迁移源与离线演示，不再面向新用户。
 - **向量不是必需项，但推荐启用**：没有 embedding 模型/key 时所有工具和迁移在纯文本模式下完整可用；启用后获得同义改写、跨措辞的语义检索。
 - **Agent 可以自己完成迁移**：`memory_migrate` 默认预检（dry-run），校验通过后才允许切换后端，源 SQLite 只读保留；不做双写。
-- 开源许可：**MIT**。当前版本 **v0.2.0**。插件详情见 [`docs/DETAIL.md`](docs/DETAIL.md)，三份技能见 [`skills/`](skills/) 目录，Agent 日常使用手册见 [`skills/dsh-memory-kit/SKILL.md`](skills/dsh-memory-kit/SKILL.md)。
+- 开源许可：**MIT**。当前版本 **v0.2.1**。插件详情见 [`docs/DETAIL.md`](docs/DETAIL.md)，三份技能见 [`skills/`](skills/) 目录，Agent 日常使用手册见 [`skills/dsh-memory-kit/SKILL.md`](skills/dsh-memory-kit/SKILL.md)。
+- **v0.2.1（2026-12-31）主题适配**：「记忆系统管理」工作台、内嵌记忆台账与 3D 记忆图谱现在跟随 DSH 的明亮 / 暗色主题自动切换（明亮主题下文字、卡片、输入框、下拉框与状态色清晰可读；暗色保留原配色）；插件默认描述同步改为中文。
 
 > **独立性说明**：本仓库是一个独立的 DSH bundle，不包含、也不修改其它 `memory-db` / `memory-graph` 插件或任何数据库里的数据。安装前请阅读下文「安装与共存」，不要直接叠加到正在承载生产记忆的 DSH profile 上。
 
