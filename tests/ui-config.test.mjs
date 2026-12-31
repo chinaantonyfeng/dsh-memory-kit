@@ -95,7 +95,7 @@ test('config: MariaDB is the default backend, SQLite kept for legacy data, embed
   assert.equal(resolveSecret({ envName: 'MISSING_ENV', file: secretFile, fileKey: 'MISSING_ENV', label: 'x', allowMissing: true }), undefined)
 })
 
-test('host plugin: 13 tools, schemas valid, routes, tools work on a legacy SQLite config, dispose cleans up', async (t) => {
+test('host plugin: 15 tools, schemas valid, routes, tools work on a legacy SQLite config, dispose cleans up', async (t) => {
   const home = makeHome('dsh-mk-plugin-')
   const envKeys = ['DSH_MEMORY_KIT_HOME', 'DSH_MEMORY_KIT_ADAPTER', 'DSH_MEMORY_KIT_SQLITE_PATH', 'DSH_MEMORY_KIT_PROJECT']
   const savedEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]))
@@ -141,7 +141,7 @@ test('host plugin: 13 tools, schemas valid, routes, tools work on a legacy SQLit
   assert.ok(logs.some((line) => line.includes('ready (lazy)') && line.includes('adapter=sqlite') && line.includes('off (text-only)')))
   assert.equal(effects.length, 1)
 
-  const expectedTools = ['memory_write', 'memory_search', 'memory_get', 'memory_recent', 'memory_seal', 'memory_verify', 'memory_stale', 'memory_commit', 'memory_status', 'memory_backfill', 'memory_migrate', 'memory_export', 'memory_import']
+  const expectedTools = ['memory_write', 'memory_search', 'memory_get', 'memory_recent', 'memory_seal', 'memory_verify', 'memory_feedback', 'memory_stale', 'memory_health', 'memory_commit', 'memory_status', 'memory_backfill', 'memory_migrate', 'memory_export', 'memory_import']
   assert.deepEqual([...tools.keys()].sort(), [...expectedTools].sort())
   for (const name of expectedTools) {
     const tool = tools.get(name)

@@ -90,6 +90,7 @@ test('optional embedding: semantic search, dedupe, graph near edges, graceful fa
     kind: 'note', tags: 'note,dedupe',
   })
   assert.equal(first.embeddingUsed, true)
+  const firstRow = await service.getEntry(first.id)
   const beforeCommit = (await service.status()).counts.total
   const merged = await service.commit({
     title: '相近措辞的记忆自动合并',
@@ -101,10 +102,29 @@ test('optional embedding: semantic search, dedupe, graph near edges, graceful fa
   assert.equal(merged.embeddingUsed, true)
   assert.ok(merged.distance <= 0.15)
   assert.equal((await service.status()).counts.total, beforeCommit, 'commit must not add a duplicate row')
+  const mergedRow = await service.getEntry(first.id)
+  assert.equal(mergedRow.verified_at, firstRow.verified_at, 'merging must not reset verified_at')
+  assert.equal(mergedRow.tags, 'note,dedupe')
+
+  // A merge that omits tags keeps the existing tags instead of clearing them.
+  const mergedAgain = await service.commit({
+    title: '相近措辞的记忆自动合并',
+    body: '语义接近时合并到已有记忆。',
+    kind: 'note',
+  })
+  assert.equal(mergedAgain.merged, true)
+  assert.equal((await service.getEntry(first.id)).tags, 'note,dedupe', 'omitted tags must not wipe existing tags')
+
+  // write() reports a similar active entry as a conflict hint without merging.
+  const h1 = await service.write({ project: 'hintproj', title: '语义向量甲', body: '同义改写测试', kind: 'note' })
+  const h2 = await service.write({ project: 'hintproj', title: '语义向量乙', body: '改写措辞测试', kind: 'note' })
+  assert.equal(h1.nearby, null)
+  assert.ok(h2.nearby && h2.nearby.id === h1.id, 'second write hints at the similar active entry')
+  assert.ok(h2.nearby.dist <= 0.35)
 
   // Embedding outage: search falls back to literal, writes still succeed as text.
   const beforeOutage = await service.status()
-  assert.equal(beforeOutage.embeddedRows, beforeCommit)
+  assert.equal(beforeOutage.embeddedRows, beforeCommit + 2)
   server.setFail(true)
   const fallback = await service.search({ query: 'SQLite 本地单文件' })
   assert.equal(fallback.mode, 'literal-fallback')
@@ -128,7 +148,7 @@ test('optional embedding: semantic search, dedupe, graph near edges, graceful fa
   // Service recovery: backfill embeds only rows that lack vectors.
   server.setFail(false)
   const filled = await service.backfill()
-  assert.equal(filled.total, beforeCommit + 1)
+  assert.equal(filled.total, beforeCommit + 3)
   assert.equal(filled.selected, 1)
   assert.equal(filled.embedded, 1)
   assert.deepEqual(filled.failures, [])

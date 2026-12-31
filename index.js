@@ -14,7 +14,7 @@
  * Nothing in this file talks to a database at activation time.
  */
 
-import { normalizeTags, VOLATILE_KINDS, ageDays, clip } from './lib/util.js'
+import { normalizeTags, VOLATILE_KINDS, ageDays, clip, isEntryStale } from './lib/util.js'
 import { configPath, embeddingEnabled, loadConfig, resolveHome, MARIADB_INSTALL_HINT } from './lib/config.js'
 import { createRuntime } from './lib/service.js'
 import { runMigration } from './lib/migrate.js'
@@ -58,18 +58,17 @@ const textOutput = {
 const KINDS = ['state', 'decision', 'lesson', 'goal', 'journal', 'note', 'fact']
 
 /** Formatting is shared by tool responses (DSH renders text strings). */
-function ageAndStale(row) {
+function ageAndStale(row, config) {
   const age = ageDays(row.verified_at || row.updated_at)
   if (age === null) return { ageText: '', stale: false, age }
-  const limit = VOLATILE_KINDS.has(row.kind) ? 30 : 365
-  const stale = age > limit
+  const stale = isEntryStale(row, config ?? {})
   return { ageText: stale ? `STALE ${Math.floor(age)}d` : `${Math.floor(age)}d`, stale, age }
 }
 
-function rowLine(row, note = '') {
+function rowLine(row, note = '', config) {
   const head = [`#${row.id}`, `[${row.kind}${row.status && row.status !== 'active' ? `/${row.status}` : ''}]`]
   if (row.dist !== null && row.dist !== undefined) head.push(`d=${Number(row.dist).toFixed(3)}`)
-  const { ageText } = ageAndStale(row)
+  const { ageText } = ageAndStale(row, config)
   if (ageText) head.push(ageText)
   return `${head.join(' ')}${note} ${row.title}\n    ${clip(row.snippet ?? row.body, 180)}`
 }
@@ -87,10 +86,11 @@ function formatSearch(result, config) {
       ? `${result.literalCount} literal hit(s) for "${result.query}"${where} · semantic unavailable${result.warning ? ` (${result.warning})` : ''}`
       : `${result.semanticCount} semantic + ${result.literalCount} literal hit(s) for "${result.query}"${where}${result.dropped ? ` · ${result.dropped} filtered` : ''}`
   lines.push(header)
+  if (result.staleCount) lines.push(`note: ${result.staleCount} result(s) marked STALE — verify before relying on them`)
   for (const item of result.results) {
     const row = item.row
     const snippet = { ...row, snippet: row.body }
-    lines.push(rowLine(snippet, item.source === 'literal' ? ' [literal]' : ''))
+    lines.push(rowLine(snippet, item.source === 'literal' ? ' [literal]' : '', config))
   }
   return lines.join('\n')
 }
@@ -101,6 +101,31 @@ function formatGet(row) {
     + `project=${row.project} tags=${row.tags ?? '-'}${row.superseded_by ? ` superseded_by=#${row.superseded_by}` : ''}`
     + ` verified=${row.verified_at ?? '-'} session=${row.session_tag ?? '-'} created=${row.created_at} updated=${row.updated_at}\n\n`
     + row.body
+}
+
+function formatHealth(h) {
+  const lines = []
+  lines.push(`memory health (read-only) · project=${h.project}`)
+  lines.push(`entries: ${h.counts.total} total (active ${h.counts.active}, superseded ${h.counts.superseded}, archived ${h.counts.archived})`)
+  const kinds = Object.entries(h.byKind).sort((a, b) => b[1] - a[1]).map(([kind, n]) => `${kind} ${n}`).join(', ')
+  if (kinds) lines.push(`active kinds: ${kinds}`)
+  const ids = (list) => (list.length ? list.map((id) => `#${id}`).join(', ') : '-')
+  lines.push(`stale active: ${h.stale.count}${h.stale.count ? ` — ${ids(h.stale.ids)}` : ''}`)
+  lines.push(`expired by expires tag: ${h.expired?.count ?? 0}${h.expired?.count ? ` — ${ids(h.expired.ids)}` : ''}`)
+  lines.push(`invalidated by sealed dependency: ${h.invalidated?.count ?? 0}${h.invalidated?.count ? ` — ${ids(h.invalidated.ids)}` : ''}`)
+  lines.push(`entries with harmful feedback: ${h.harmful?.count ?? 0}${h.harmful?.count ? ` — ${ids(h.harmful.ids)}` : ''}`)
+  lines.push(`active without tags: ${h.noTags.count}${h.noTags.count ? ` — ${ids(h.noTags.ids)}` : ''}`)
+  lines.push(`active without verified_at: ${h.noVerified.count}${h.noVerified.count ? ` — ${ids(h.noVerified.ids)}` : ''}`)
+  lines.push(`active with source-like tag: ${h.sourceTagged.count}${h.sourceTagged.count ? ` — ${ids(h.sourceTagged.ids)}` : ''} · without: ${h.sourceTagged.sourceless}`)
+  lines.push(`superseded missing superseded_by: ${h.supersede.missingLink}${h.supersede.missingLink ? ` — ${ids(h.supersede.missingLinkIds)}` : ''} · broken links: ${h.supersede.brokenLink}`)
+  lines.push(`projects: ${h.projects.map((p) => `${p.key}(${p.count})`).join(', ')}`)
+  if (h.otherProjects.length) lines.push(`note: ${h.otherProjects.length} other project key(s) exist besides the configured one`)
+  if (h.nearDuplicates.checked) {
+    lines.push(`semantic near-neighbour active pairs (cosine ≤ ${h.nearDuplicates.threshold}; review for duplicates — same-topic entries often match): ${h.nearDuplicates.total}${h.nearDuplicates.pairs.length ? ` — ${h.nearDuplicates.pairs.map((p) => `#${p.a}↔#${p.b} d=${p.dist.toFixed(3)}`).join('; ')}` : ''}`)
+  } else {
+    lines.push('near-duplicate scan skipped (embeddings unavailable or too many vectors)')
+  }
+  return lines.join('\n')
 }
 
 function formatStatus(status, home) {
@@ -133,6 +158,10 @@ const WRITE_PARAMETERS = {
     status: { type: 'string', description: 'active (default), archived, or superseded.' },
     id: { type: 'number', description: 'Update this existing entry instead of inserting a new one.' },
     supersedes: { type: 'string', description: 'Comma-separated ids this entry replaces; those rows are sealed as superseded and stop appearing in searches.' },
+    source: { type: 'string', description: 'Where this came from (file, URL, command, or session); stored as a source:<...> tag.' },
+    scope: { type: 'string', description: 'Where/when this applies, e.g. "D:\\\\DSH" or "production only"; stored as a scope:<...> tag.' },
+    expires: { type: 'string', description: 'Expiry date (YYYY-MM-DD); after it the entry is treated as STALE. Stored as expires:<...> tag.' },
+    dependsOn: { type: 'string', description: 'Comma-separated ids this entry depends on; if one is superseded/archived later this entry is marked stale automatically.' },
   },
   required: ['title', 'body'],
   additionalProperties: false,
@@ -146,6 +175,7 @@ const SEARCH_PARAMETERS = {
     kind: { type: 'string', description: 'Restrict to one kind.' },
     limit: { type: 'number', description: 'Rows to return (default 8, max 30).' },
     allProjects: { type: 'boolean', description: 'Search every project, not just the configured one.' },
+    hideStale: { type: 'boolean', description: 'Exclude entries that are stale (expired, invalidated, or past their freshness budget). Default false: stale entries are still returned but marked and ranked lower.' },
   },
   required: ['query'],
   additionalProperties: false,
@@ -176,6 +206,16 @@ const IDS_PARAMETERS = {
   additionalProperties: false,
 }
 
+const FEEDBACK_PARAMETERS = {
+  type: 'object',
+  properties: {
+    id: { type: 'number', description: 'Memory entry id.' },
+    outcome: { type: 'string', enum: ['useful', 'harmful'], description: 'Did the memory help or mislead when used?' },
+  },
+  required: ['id', 'outcome'],
+  additionalProperties: false,
+}
+
 const SEAL_PARAMETERS = {
   type: 'object',
   properties: {
@@ -197,6 +237,10 @@ const COMMIT_PARAMETERS = {
     tags: { type: 'string', description: 'Comma-separated retrieval hints.' },
     supersedes: { type: 'string', description: 'Comma-separated ids this conclusion replaces.' },
     dedupeDistance: { type: 'number', description: 'Near-duplicate cosine distance cutoff when embeddings are enabled (default 0.15).' },
+    source: { type: 'string', description: 'Where this came from; stored as a source:<...> tag.' },
+    scope: { type: 'string', description: 'Where/when this applies; stored as a scope:<...> tag.' },
+    expires: { type: 'string', description: 'Expiry date (YYYY-MM-DD); after it the entry is treated as STALE.' },
+    dependsOn: { type: 'string', description: 'Comma-separated ids this entry depends on; if one is sealed this entry is marked stale automatically.' },
   },
   required: ['title', 'body'],
   additionalProperties: false,
@@ -278,6 +322,7 @@ export function apply(ctx, rawConfig = {}) {
         const lines = [`${result.inserted ? 'stored' : 'updated'} #${result.id} (${options.kind ?? 'note'}, ${options.project?.trim() || current.config.project})${result.sealed ? `; sealed ${result.sealed} older entr(ies) as superseded` : ''}`]
         if (!result.embeddingUsed) lines.push('embedding: not stored (text-only mode)')
         if (result.warning) lines.push(`note: ${result.warning}`)
+        if (result.nearby) lines.push(`note: similar active entry #${result.nearby.id} (d=${Number(result.nearby.dist).toFixed(3)}): ${result.nearby.title} — review for conflict; if it is outdated, supersede it`)
         return lines.join('\n')
       },
     })
@@ -319,7 +364,7 @@ export function apply(ctx, rawConfig = {}) {
         const current = await runtime.get()
         const result = await current.service.recent(options)
         if (!result.rows.length) return `no memory entries for ${result.project}`
-        return [`${result.rows.length} newest entr(ies) in ${result.project}`, ...result.rows.map((row) => rowLine(row))].join('\n')
+        return [`${result.rows.length} newest entr(ies) in ${result.project}`, ...result.rows.map((row) => rowLine(row, '', current.config))].join('\n')
       },
     })
 
@@ -349,6 +394,18 @@ export function apply(ctx, rawConfig = {}) {
     })
 
     register({
+      name: 'memory_feedback',
+      description: 'Record whether a memory helped or misled after it was used (usage counters used_ok/used_fail stored in tags). Harmful feedback lowers the entry in semantic ranking.',
+      parameters: FEEDBACK_PARAMETERS,
+      output: textOutput,
+      async execute(args) {
+        const current = await runtime.get()
+        const result = await current.service.feedback(args?.id, args?.outcome)
+        return `feedback recorded on #${result.id}: useful=${result.usedOk} harmful=${result.usedFail}`
+      },
+    })
+
+    register({
       name: 'memory_stale',
       description: 'List active memories that have outlived their freshness budget, so they can be re-verified or sealed. Volatile kinds (state/fact/note) expire sooner than decisions and lessons.',
       parameters: {
@@ -366,7 +423,7 @@ export function apply(ctx, rawConfig = {}) {
         if (!result.rows.length) return `no stale memories in ${result.project}`
         return [
           `${result.rows.length} stale entr(ies) in ${result.project} — re-verify with memory_verify or retire with memory_seal`,
-          ...result.rows.map(({ row, age_days }) => rowLine({ ...row, snippet: row.body, age_days })),
+          ...result.rows.map(({ row, age_days }) => rowLine({ ...row, snippet: row.body, age_days }, '', current.config)),
         ].join('\n')
       },
     })
@@ -382,7 +439,7 @@ export function apply(ctx, rawConfig = {}) {
         if (result.merged) {
           return `merged into #${result.id} (d=${Number(result.distance).toFixed(3)}) — existing entry updated instead of duplicated${result.warning ? `\nnote: ${result.warning}` : ''}`
         }
-        return `stored #${result.id}${result.sealed ? `; sealed ${result.sealed} older entr(ies)` : ''}${result.dedupeSkipped ? ' · dedupe skipped (no embeddings; text-only)' : ''}${result.warning ? `\nnote: ${result.warning}` : ''}`
+        return `stored #${result.id}${result.sealed ? `; sealed ${result.sealed} older entr(ies)` : ''}${result.dedupeSkipped ? ' · dedupe skipped (no embeddings; text-only)' : ''}${result.warning ? `\nnote: ${result.warning}` : ''}${result.nearby ? `\nnote: similar active entry #${result.nearby.id} (d=${Number(result.nearby.dist).toFixed(3)}): ${result.nearby.title} — review for conflict; if it is outdated, supersede it` : ''}`
       },
     })
 
@@ -395,6 +452,25 @@ export function apply(ctx, rawConfig = {}) {
         const current = await runtime.get()
         const status = await current.service.status()
         return formatStatus(status, current.home)
+      },
+    })
+
+    register({
+      name: 'memory_health',
+      description: 'Read-only health check of the memory base: stale/expired/invalidated active entries, entries without tags or verified_at, entries without a source-like tag, superseded entries missing a superseded_by link, project key drift, harmful feedback, and near-duplicate active entries (when embeddings are available). Never modifies data.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', description: 'Max ids listed per category (default 10, max 50).' },
+          project: { type: 'string', description: 'Project key; defaults to the configured one.' },
+        },
+        additionalProperties: false,
+      },
+      output: textOutput,
+      async execute(args) {
+        const current = await runtime.get()
+        const health = await current.service.health(args ?? {})
+        return formatHealth(health)
       },
     })
 
