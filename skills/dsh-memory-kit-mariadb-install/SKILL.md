@@ -1,7 +1,7 @@
 ---
 name: dsh-memory-kit-mariadb-install
 description: "Use when 用户要安装、配置、启动或修复 dsh-memory-kit 的 MariaDB 11.8.8 实例（Windows），或要把本机已有的 MariaDB 11.8.8 实例接入记忆系统。覆盖：官方 winx64 ZIP 下载与 SHA-256 校验、初始化数据目录、仅绑定 127.0.0.1 启动、建 utf8mb4 库与专用账号、写密码受限文件与 ~/.dsh/memory/config.json、登录自启、-Status/-Stop、已有实例接入、左侧「记忆系统管理」工作台建库建账号、排障与卸载。"
-version: 0.3.0
+version: 0.3.1
 ---
 
 # dsh-memory-kit · MariaDB 11.8.8 实例安装技能（Windows）

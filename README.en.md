@@ -13,7 +13,7 @@ Chinese documentation (more detailed): [README.md](README.md). Plugin detail: [d
 - **Embeddings are optional but recommended.** Without an embedding endpoint/model every tool works in text mode (keywords, substring `LIKE`, tags, CJK bigrams). With embeddings you also get paraphrase/semantic recall. Embeddings never block writes or searches: on failure the tools degrade to text mode with a warning, and `memory_backfill` fills gaps later.
 - **MariaDB `VECTOR` needs MariaDB ≥ 11.8 LTS**. Text-only mode creates no vector column and can run on older MariaDB; the bundled installer pins 11.8.8. Chinese search does not rely on MySQL's `ngram` parser (unsupported by MariaDB).
 - **No dual-write / live sync.** The legacy SQLite source is opened read-only and kept as a backup/rollback point.
-- **License: MIT** (for the original `dsh-memory-kit` code). Version 0.3.0. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — `mysql2` (MIT) and the bundled dependency `dsh-ledger-memory` 1.7.0 (MIT, © 2026 陈黛华, unmodified). Full upstream license text: [licenses/dsh-ledger-memory.LICENSE.txt](licenses/dsh-ledger-memory.LICENSE.txt).
+- **License: MIT** (for the original `dsh-memory-kit` code). Version 0.3.1. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — `mysql2` (MIT) and the bundled dependency `dsh-ledger-memory` 1.7.0 (MIT, © 2026 陈黛华, unmodified). Full upstream license text: [licenses/dsh-ledger-memory.LICENSE.txt](licenses/dsh-ledger-memory.LICENSE.txt).
 
 ## What you get
 
@@ -35,7 +35,7 @@ Skills ship inside the package under `skills/` but are **not copied automaticall
 2. **Load the install skill and get a MariaDB 11.8.8 instance**: in DSH load `dsh-memory-kit-mariadb-install` and let the agent run the script (Windows x64). If you already have a MariaDB 11.8.8 instance, skip the install and connect to it instead. The script writes `~/.dsh/memory/config.json` with `adapter: "mariadb"` and restricted password files.
 3. **Open "记忆系统管理" in the left sidebar**: confirm `● 记忆系统在线` and `● MariaDB 11.8.8…`; if needed, create a database together with its same-named account in one step (auto-generated password with a "复制密码" button) and click "设为记忆库". Once a working memory database is bound, the switch controls are hidden to prevent accidental rebinds. Then use `memory_*` tools in chat. Existing SQLite users load `dsh-memory-kit-migrate`.
 
-Requirements: Node.js ≥ 22.13 and DSH ≥ 0.4.0-rc.1. The installer targets Windows x64 only; Linux is out of scope.
+Requirements: Node.js ≥ 22.13 and DSH ≥ 0.4.0-rc.2 (currently verified version). The installer targets Windows x64 only; Linux is out of scope.
 
 **Coexistence:** do not enable this alongside another memory plugin that registers the same/similar `memory_*` tools and memory-graph entry in the same profile. Try it in a separate DSH profile or with an isolated `DSH_MEMORY_KIT_HOME` first. The kit never installs itself and never rewrites a DSH profile or an existing database on its own: it only reads and writes the memory database you point it at, and workbench create actions only add new objects.
 

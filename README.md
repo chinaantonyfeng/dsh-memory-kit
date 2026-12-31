@@ -8,7 +8,8 @@
 - **SQLite 只作旧数据源 / 迁移兼容**：显式 `adapter: "sqlite"` 仍可用于读取旧数据、作为迁移源与离线演示，不再面向新用户。
 - **向量不是必需项，但推荐启用**：没有 embedding 模型/key 时所有工具和迁移在纯文本模式下完整可用；启用后获得同义改写、跨措辞的语义检索。
 - **Agent 可以自己完成迁移**：`memory_migrate` 默认预检（dry-run），校验通过后才允许切换后端，源 SQLite 只读保留；不做双写。
-- 开源许可：**MIT**。当前版本 **v0.3.0**。插件详情见 [`docs/DETAIL.md`](docs/DETAIL.md)，三份技能见 [`skills/`](skills/) 目录，Agent 日常使用手册见 [`skills/dsh-memory-kit/SKILL.md`](skills/dsh-memory-kit/SKILL.md)。
+- 开源许可：**MIT**。当前版本 **v0.3.1**。插件详情见 [`docs/DETAIL.md`](docs/DETAIL.md)，三份技能见 [`skills/`](skills/) 目录，Agent 日常使用手册见 [`skills/dsh-memory-kit/SKILL.md`](skills/dsh-memory-kit/SKILL.md)。
+- **v0.3.1（2027-01-01）环境声明更新**：DSH 最低要求与验证版本统一为 **≥ 0.4.0-rc.2**（`engines.dsh`、README、技能说明同步）；代码与数据格式不变。
 - **v0.3.0（2027-01-01）记忆卫生与防降智**：新增只读体检 `memory_health` 与用后反馈 `memory_feedback`（共 15 个工具）；写入支持 `source` / `scope` / `expires` / `dependsOn` 元数据；写入前给出相似条目冲突提示（不自动合并）；`memory_search` 支持 `hideStale`，过期 / 失效 / 负面反馈条目自动降权；依赖被取代时自动级联失效；编辑不再刷新 `verified_at`，`memory_recent` 默认只返回 active。
 - **v0.2.1（2026-12-31）主题适配**：「记忆系统管理」工作台、内嵌记忆台账与 3D 记忆图谱现在跟随 DSH 的明亮 / 暗色主题自动切换（明亮主题下文字、卡片、输入框、下拉框与状态色清晰可读；暗色保留原配色）；插件默认描述同步改为中文。
 
@@ -87,7 +88,7 @@ dsh-memory-kit/
 
 ## 安装与共存
 
-**环境要求**：Node.js ≥22.13、DeepSeek Harness ≥0.4.0-rc.1。安装 MariaDB 11.8.8 实例的脚本只支持 **Windows x64**；已有现成 MariaDB 11.8.8 实例的用户无需运行脚本。
+**环境要求**：Node.js ≥22.13、DeepSeek Harness ≥0.4.0-rc.2（当前验证版本）。安装 MariaDB 11.8.8 实例的脚本只支持 **Windows x64**；已有现成 MariaDB 11.8.8 实例的用户无需运行脚本。
 
 1. 在包目录安装依赖（`mysql2` 与随包携带的修补版记忆台账运行时 `dsh-ledger-memory` 1.7.0 副本）：
 

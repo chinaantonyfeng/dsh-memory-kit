@@ -1,7 +1,7 @@
 ---
 name: dsh-memory-kit
 description: "Use when 用户要配置、使用或排障 dsh-memory-kit（DSH 长期记忆套件）：MariaDB 11.8.8 实例上的记忆系统、日常 memory_* 工作流、可选但推荐的 embedding 语义检索、左侧菜单「记忆系统管理」可视化工作台（看记忆系统、建库建账号授权）、3D 记忆图谱、导出导入与常见故障。安装实例见 dsh-memory-kit-mariadb-install；旧 SQLite 数据迁移见 dsh-memory-kit-migrate。"
-version: 0.3.0
+version: 0.3.1
 ---
 
 # dsh-memory-kit · Agent 使用手册（v0.2，MariaDB 11.8.8 优先）
@@ -95,7 +95,7 @@ version: 0.3.0
 
 ## 首次安装（给用户 / agent 照做）
 
-1. 依赖：Node.js ≥22.13；DSH ≥0.4.0-rc.1（`package.json` 的 `engines`）。在包目录运行 `npm install --ignore-scripts --no-audit --no-fund` 安装依赖：`mysql2` 与随包携带的修补版记忆台账运行时（`vendor/dsh-ledger-memory`，基于 `dsh-ledger-memory` 1.7.0）。
+1. 依赖：Node.js ≥22.13；DSH ≥0.4.0-rc.2（`package.json` 的 `engines`，当前验证版本）。在包目录运行 `npm install --ignore-scripts --no-audit --no-fund` 安装依赖：`mysql2` 与随包携带的修补版记忆台账运行时（`vendor/dsh-ledger-memory`，基于 `dsh-ledger-memory` 1.7.0）。
 2. 安装插件：DSH 界面 **插件（Plugins）→ 添加插件（Add plugin）** 选择本包目录；或宿主插件管理工具以该目录作为本地 bundle 安装。安装本包即同时激活记忆库插件（`memory_*` 工具 + 「记忆系统管理」工作台三页签 概览/项目/记忆台账 + 3D 图谱）与台账插件（`ledger_*` 工具 + 内嵌在记忆系统管理里的「记忆台账」页签；第三方 MIT 修补副本，陈黛华，已修改并声明）。**先确认用户允许改动其 DSH profile，再安装；本套件交付时不会自行安装，也不要擅自重启 DSH。**
 3. **把三份技能装进 DSH 的技能目录**（否则新会话的 agent 看不到它们）：在插件包根目录运行
    `powershell -ExecutionPolicy Bypass -File "<插件包目录>\skills\install-skills.ps1"`

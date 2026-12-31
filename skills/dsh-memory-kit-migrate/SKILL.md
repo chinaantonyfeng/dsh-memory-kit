@@ -1,7 +1,7 @@
 ---
 name: dsh-memory-kit-migrate
 description: "Use when 用户原来用 SQLite 保存 dsh-memory-kit 记忆，现在要导入 MariaDB 11.8.8 实例：识别旧数据、备份、memory_migrate 默认 dry-run 预检、正式迁移、冲突处理、向量复制或回填、校验通过后切换 adapter、切换后验证、回滚与排障。"
-version: 0.3.0
+version: 0.3.1
 ---
 
 # dsh-memory-kit · 旧 SQLite 记忆 → MariaDB 11.8.8 迁移技能
