@@ -1,6 +1,10 @@
 # dsh-memory-kit 插件详情
 
-`dsh-memory-kit` v0.2.1 是给 DeepSeek Harness 的完整长期记忆系统：**长期记忆库（DSH 插件 + MariaDB 11.8.8 实例 + 三份技能）＋ 记忆台账（第三方 MIT 插件 `dsh-ledger-memory` 1.7.0 的修补副本，随包携带；看板并入「记忆系统管理」的「记忆台账」页签）**。它把「写入—检索—取代—复核—封存」的记忆治理、默认 MariaDB 后端（MariaDB 11.8.8）、旧 SQLite 数据源/迁移兼容、可选但推荐的向量语义检索、Agent 可执行的 SQLite→MariaDB 迁移、只读 3D 记忆图谱、「记忆系统管理」工作台的三个页签（概览 / 项目 / 记忆台账），以及台账运行时（活跃台账注入、`ledger_*` 工具、决策/目标/教训卡、追加日志、压缩胶囊、交接单）放在一次安装里。
+`dsh-memory-kit` v0.3.0 是给 DeepSeek Harness 的完整长期记忆系统：**长期记忆库（DSH 插件 + MariaDB 11.8.8 实例 + 三份技能）＋ 记忆台账（第三方 MIT 插件 `dsh-ledger-memory` 1.7.0 的修补副本，随包携带；看板并入「记忆系统管理」的「记忆台账」页签）**。它把「写入—检索—取代—复核—封存」的记忆治理、默认 MariaDB 后端（MariaDB 11.8.8）、旧 SQLite 数据源/迁移兼容、可选但推荐的向量语义检索、Agent 可执行的 SQLite→MariaDB 迁移、只读 3D 记忆图谱、「记忆系统管理」工作台的三个页签（概览 / 项目 / 记忆台账），以及台账运行时（活跃台账注入、`ledger_*` 工具、决策/目标/教训卡、追加日志、压缩胶囊、交接单）放在一次安装里。
+
+## 0.3.0 更新（2027-01-01）
+
+- **记忆卫生与防降智**：新增只读体检 `memory_health` 与用后反馈 `memory_feedback`（共 15 个工具）；写入支持 `source/scope/expires/dependsOn` 元数据（tags 约定）；写入前返回相似条目 `nearby` 冲突提示（不自动合并）；`memory_search` 支持 `hideStale`，STALE / harmful 降权；依赖被取代时级联 `stale_by` 失效，`memory_verify` 清除；`memory_recent` 默认只返回 active。
 
 ## 0.2.1 更新（2026-12-31）
 
@@ -24,7 +28,7 @@
 
 | 文件 | 职责 |
 |---|---|
-| `index.js` | DSH host 插件：`name = "dsh-memory-kit"`，`inject = ["tools","webServer"]`；注册 13 个工具与 3 条路由：`/dsh-memory-kit/graph`、`/dsh-memory-kit/entry`（只读 GET）和 `/dsh-memory-kit/workbench`（`auth:'required'`，GET 状态 / POST 动作）；`ctx.effect` 返回释放函数 |
+| `index.js` | DSH host 插件：`name = "dsh-memory-kit"`，`inject = ["tools","webServer"]`；注册 15 个工具与 3 条路由：`/dsh-memory-kit/graph`、`/dsh-memory-kit/entry`（只读 GET）和 `/dsh-memory-kit/workbench`（`auth:'required'`，GET 状态 / POST 动作）；`ctx.effect` 返回释放函数 |
 | `client.js` | `window.__ModuleLoader__.load({ id: "dsh-memory-kit", factory })`；进程内 React（`require("react")`），零第三方图形库；注册 4 个 slot：顶栏「记忆图谱」按钮、3D 浮层、左侧菜单「记忆系统管理」、主区域工作台面板 |
 | `lib/config.js` | 默认配置（`adapter: "mariadb"`，含 `mariadb.adminUser` 等）、`~/.dsh/memory/config.json` 读取/原子写入（0600）、adapter 归一化、环境变量覆盖、密钥解析（env → file）、`mariadbMissingFields` 与 `MARIADB_INSTALL_HINT`；不把真实密钥写进配置 |
 | `lib/embed.js` | `Embedder`：OpenAI 兼容 `/v1/embeddings`；loopback 端点可无 key；超时、响应校验、维度校验；不把 key 写入错误信息 |
@@ -41,7 +45,7 @@
 | `skills/install-skills.ps1` | 把 `skills/dsh-memory-kit`、`skills/dsh-memory-kit-mariadb-install`（含 `scripts/install-mariadb-11.8.8.ps1`）、`skills/dsh-memory-kit-migrate` 复制到 DSH 技能目录（默认 `%USERPROFILE%\.dsh\skills\`）；可选 `-TargetDir`（目标目录）、`-SourceDir`（源 skills 目录）；已存在的同名技能目录先备份为 `<名字>.bak-<时间戳>` 再覆盖；不自动运行，不改 DSH 配置 |
 | `skills/dsh-memory-kit/SKILL.md` | 日常使用手册：`memory_*` 工作流、`ledger_*` 记忆台账工具速查与「不忘记」闭环（接班读台账/记忆 → 做中写决策 → 收尾 `memory_commit` + `ledger_write` + `ledger_log_write` + `ledger_triage`）、三份技能分工、工作台说明（防误切换、一步建库建账号）、安装与配置、常见问题 |
 | `templates/`, `demo/` | AGENTS.md 与台账/决策/教训模板；7 条演示 JSONL 与离线演示种子脚本（固定显式 `adapter: "sqlite"`，不连接真实数据库） |
-| `package.json` | 版本 0.2.1；`dependencies` 为 `mysql2 ^3.24.6` 与 `dsh-ledger-memory: file:./vendor/dsh-ledger-memory`，`bundledDependencies` 含 `dsh-ledger-memory`，`files` 含 `vendor`；`dsh.client.inject` 为 `@deepseek-ai/dsh-client-ui-conversation`、`@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar` |
+| `package.json` | 版本 0.3.0；`dependencies` 为 `mysql2 ^3.24.6` 与 `dsh-ledger-memory: file:./vendor/dsh-ledger-memory`，`bundledDependencies` 含 `dsh-ledger-memory`，`files` 含 `vendor`；`dsh.client.inject` 为 `@deepseek-ai/dsh-client-ui-conversation`、`@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar` |
 | `lib/projects.js` | 项目主数据校验（`normalizeProjectInput`）、记忆台账只读摘要（`readLedgerSummary`）、工作台项目视图合并（`buildProjectViews`） |
 
 ## 记忆台账运行时（第三方，随包携带的修补副本）
@@ -188,7 +192,7 @@ SQLite 不再是默认后端，但 `SqliteStore` 为实现旧数据读取与迁�
 
 ## 宿主工具与路由
 
-- `apply(ctx, rawConfig = {})`：创建 `createRuntime({ explicitHome: rawConfig.home })`；`ctx.effect` 内注册 13 个工具与 3 条路由并返回释放函数（逆序调用 disposer + 关闭 runtime）。插件 `apply` 末尾只调用 `loadConfig` 记录日志，**不在激活时连接数据库**（`loadConfig` 首次会创建默认配置目录/文件）。
+- `apply(ctx, rawConfig = {})`：创建 `createRuntime({ explicitHome: rawConfig.home })`；`ctx.effect` 内注册 15 个工具与 3 条路由并返回释放函数（逆序调用 disposer + 关闭 runtime）。插件 `apply` 末尾只调用 `loadConfig` 记录日志，**不在激活时连接数据库**（`loadConfig` 首次会创建默认配置目录/文件）。
 - 工具定义为裸对象 `{ name, description, parameters, output, execute }`，`parameters` 是对象层 `required` 数组的 JSON Schema，不使用 property 级 `required`；输出 `textOutput = { schema:{type:"string"}, render:[text] }`。工具不 import `@deepseek-ai/*`。
 - **Graph 路由**（`GET /dsh-memory-kit/graph`）：使用 `runtime.get()` 读取当前配置签名对应的 service，按配置签名 + graph 配置缓存；`graphPending` 合并并发构建；响应附 `ok, generatedAt, backend, vectorEnabled, embeddingModel` 与 `nodes/edges/projects/kinds/stats`。非 GET 返回 405 并带 `Allow: GET`；异常返回 503 `{ok:false,error}`。
 - **Entry 路由**（`GET /dsh-memory-kit/entry?id=<正整数>`）：校验正整数 id；错误 400，找不到 404，异常 503；成功时 `tags` 归一化为小写数组、`embedding: undefined`（JSON 不输出）；非 GET 405。
@@ -246,10 +250,11 @@ SQLite 不再是默认后端，但 `SqliteStore` 为实现旧数据读取与迁�
   - `tests/core.test.mjs`（5）：旧 SQLite 兼容路径（显式 `adapter: "sqlite"`）的文本模式全流程、保鲜/STALE、图谱模型、JSONL 往返、错误输入。
   - `tests/embedding.test.mjs`（1）：语义召回、去重合并、图谱 near 边、503 降级、写入降级、恢复后补算与 backfill。
   - `tests/sqlite-concurrency.test.mjs`（3）：旧 SQLite 兼容路径的 100 并发混合操作、双进程争写、持锁重试。
-  - `tests/ui-config.test.mjs`（4）：默认 MariaDB 后端 / SQLite 仅旧数据兼容、密钥不回显；13 工具 schema、路由与在旧 SQLite 配置上验证工具可用、释放清理；client 模块注册四个 slot（`sidebar.panellist` id `memory-kit-workbench` / label「记忆系统管理」、`main` key 同名）与主题/原生下拉检查；默认 MariaDB 未配置时工具提示安装技能且工作台报告未就绪。
+  - `tests/ui-config.test.mjs`（4）：默认 MariaDB 后端 / SQLite 仅旧数据兼容、密钥不回显；15 工具 schema、路由与在旧 SQLite 配置上验证工具可用、释放清理；client 模块注册四个 slot（`sidebar.panellist` id `memory-kit-workbench` / label「记忆系统管理」、`main` key 同名）与主题/原生下拉检查；默认 MariaDB 未配置时工具提示安装技能且工作台报告未就绪。
   - `tests/mariadb-migration.test.mjs`（3，真实 MariaDB）：纯文本迁移（dry-run 不写任何对象）、字段/时间戳/取代链/归档/session_tag 保留、幂等重跑、切换 adapter 后的检索/图谱、冲突 error/skip/update、向量跳过与 backfill、同维复制、不同维目标跳过向量仍迁文本。
   - `tests/workbench-mariadb.test.mjs`（2，真实 MariaDB）：① 总览（admin 模式、数据库/账号列表）、建库（含 `grantedTo` 含当前记忆账号、建完即可 `kit-use`）、建账号授权 + 受限密码文件（内容与响应一致、`config.json` 不含明文密码）+ 切换、重复账号拒绝、跨库访问被拒、只读账号不可写、`kit-use`（不存在库拒绝、已存在库接受、无权限的库被拒且配置不变）、无管理员凭据时降级 app 只读视图（`users` 为空、只列 app 账号可见的数据库）。② 路由级：通过插件注册的 `GET`/`POST /dsh-memory-kit/workbench`（`auth:'required'`）把一份「库还不存在」的配置从 `memory.ok:false` 走到「建库 →（自动授权）`kit-use` 即在线 → 建账号并授权且 `switchKit:true` → `GET` 报 `memory.ok:true`、后端 mariadb、当前记忆库/账号更新、数据库列表 `current:true`」，并验证非法库名与未知 action 返回 400；新增断言：**一步式建库建账号**（`db-create` 带 `username`=库名与 `password` → 返回 `switched:false`、一次性 `password`、`account.accounts` 为 `<库名>@localhost`、密码文件内容一致、`config` 未被改动、新账号可连库读到 `memory_entries`）与**已绑定后跨库被拒**（`kit-use` 到另一库、`user-create` + `switchKit:true` 到另一库均返回 400 且错误匹配 `已绑定记忆库`，`GET` 确认 `kit.database` 不变）。
-- **实测**：默认（不带 MariaDB 环境变量）`npm test` 为 **13 pass / 5 skip / 18 total**（`tests 18 / pass 13 / fail 0 / skipped 5`；跳过的 5 项为 MariaDB 相关测试）；在一次性真实 MariaDB 11.8.8 上带环境变量跑 **18/18 通过**。测试文件仍是原 6 个。
+  - `tests/memory-hygiene.test.mjs`（7）：编辑不刷新 `verified_at`、`memory_recent` 默认只返 active、`health()` 只读体检、写入元数据 tags（source/scope/expires/dependsOn）、`expires` 过期算 STALE 且 `hideStale` 过滤、封存依赖级联 `stale_by` 与 verify 清除、`feedback` 计数与非法 outcome 拒绝。
+- **实测（0.3.0）**：默认（不带 MariaDB 环境变量）`npm test` 为 **20 pass / 5 skip / 25 total**（`tests 25 / pass 20 / fail 0 / skipped 5`；跳过的 5 项为 MariaDB 相关测试）；测试文件 7 个。
 - 辅助：`tests/helpers/mock-embed.mjs`（本地 deterministic 4 维 OpenAI 兼容服务）、`contend.mjs`（多进程并发 writer）、`hold-lock.mjs`（持写锁子进程）、`demo/seed.mjs`（离线演示）。
 - 不要求外网；embedding 测试只访问 `127.0.0.1` 随机端口；MariaDB 测试只在显式提供的测试实例上运行：`mariadb-migration` 会 DROP 目标库中的 `memory_entries` 与 `memory_kit_meta`，`workbench-mariadb` 会建删 `mk_wb_test_db`、`mk_wb_route_db` 与 `mk_wb_user`、`mk_wb_ro`、`mk_wb_route_user` 以及一步式建库建出的同名账号 `mk_wb_test_db`，管理员为临时实例里无密码的 `root`（环境变量 `MEMORY_KIT_TEST_MARIADB_HOST/PORT/USER/DATABASE` 与 `MEMORY_KIT_MARIADB_PASSWORD`；管理员密码可用 `MEMORY_KIT_MARIADB_ADMIN_PASSWORD` 提供）。绝不能指向生产库。
 - 打包只含运行所需文件，不含 `node_modules`、`tests`、`secrets`；具体打包文件数与大小以最终 `npm pack --dry-run` 核对为准，不在文档中写死。

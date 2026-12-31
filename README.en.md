@@ -13,7 +13,7 @@ Chinese documentation (more detailed): [README.md](README.md). Plugin detail: [d
 - **Embeddings are optional but recommended.** Without an embedding endpoint/model every tool works in text mode (keywords, substring `LIKE`, tags, CJK bigrams). With embeddings you also get paraphrase/semantic recall. Embeddings never block writes or searches: on failure the tools degrade to text mode with a warning, and `memory_backfill` fills gaps later.
 - **MariaDB `VECTOR` needs MariaDB ≥ 11.8 LTS**. Text-only mode creates no vector column and can run on older MariaDB; the bundled installer pins 11.8.8. Chinese search does not rely on MySQL's `ngram` parser (unsupported by MariaDB).
 - **No dual-write / live sync.** The legacy SQLite source is opened read-only and kept as a backup/rollback point.
-- **License: MIT** (for the original `dsh-memory-kit` code). Version 0.2.1. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — `mysql2` (MIT) and the bundled dependency `dsh-ledger-memory` 1.7.0 (MIT, © 2026 陈黛华, unmodified). Full upstream license text: [licenses/dsh-ledger-memory.LICENSE.txt](licenses/dsh-ledger-memory.LICENSE.txt).
+- **License: MIT** (for the original `dsh-memory-kit` code). Version 0.3.0. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — `mysql2` (MIT) and the bundled dependency `dsh-ledger-memory` 1.7.0 (MIT, © 2026 陈黛华, unmodified). Full upstream license text: [licenses/dsh-ledger-memory.LICENSE.txt](licenses/dsh-ledger-memory.LICENSE.txt).
 
 ## What you get
 
@@ -146,11 +146,13 @@ Managed config (what the installer/workbench writes):
 
 The request body is `{ "model": "...", "input": ["..."] }`; the response must be OpenAI-compatible (`data[].embedding`). Leaving `endpoint` or `model` empty disables embeddings without breaking any tool. See the full default config and tuning keys in [README.md](README.md#配置).
 
-## Tools (13)
+## Tools (15)
 
-`memory_write`, `memory_search`, `memory_get`, `memory_recent`, `memory_seal`, `memory_verify`, `memory_stale`, `memory_commit`, `memory_status`, `memory_backfill`, `memory_migrate`, `memory_export`, `memory_import`.
+`memory_write`, `memory_search`, `memory_get`, `memory_recent`, `memory_seal`, `memory_verify`, `memory_feedback`, `memory_stale`, `memory_health`, `memory_commit`, `memory_status`, `memory_backfill`, `memory_migrate`, `memory_export`, `memory_import`.
 
 `memory_commit` deduplicates against active entries of the same project and kind when embeddings are enabled (cosine distance ≤ `dedupeDistance`, default 0.15); without embeddings it stores normally and reports `dedupeSkipped`. Memories are never physically deleted: `memory_seal` marks them `superseded` or `archived`; `memory_get` and the graph can still read them. Freshness defaults: volatile kinds (`state`/`fact`/`note`) 30 days, others 365 days; search results and `memory_stale` mark aged entries `STALE`.
+
+New in 0.3.0: `memory_health` (read-only health report) and `memory_feedback` (useful/harmful usage counters). `memory_write` / `memory_commit` accept optional `source`, `scope`, `expires` (YYYY-MM-DD, treated as STALE after that date) and `dependsOn` (ids whose sealing marks the dependent entry STALE), stored as `source:` / `scope:` / `expires:` / `depends:` tags. Writes with embeddings enabled also report a similar active entry (`nearby`, cosine ≤ `conflictDistance` 0.35) as a conflict hint without merging. `memory_search` accepts `hideStale`; stale and harmful entries are ranked lower (`stalePenalty` 0.35; harmful `min(usedFail×0.05, 0.15)`). Editing an entry or merging a duplicate no longer refreshes `verified_at`; `memory_recent` returns active entries only unless `includeArchived` is true.
 
 ## Legacy SQLite (migration compatibility only)
 
@@ -196,7 +198,7 @@ Six test files, **18 tests** in total:
 | `tests/core.test.mjs` | 5 | legacy SQLite compatibility path (explicit `adapter: sqlite`): text-only flow, freshness/STALE, graph model, JSONL round-trip, invalid input |
 | `tests/embedding.test.mjs` | 1 | optional embeddings: semantic recall, dedupe merge, graph near edges, graceful fallback, backfill |
 | `tests/sqlite-concurrency.test.mjs` | 3 | legacy SQLite compatibility path: 100 concurrent mixed operations, two-process writes, held-lock retry |
-| `tests/ui-config.test.mjs` | 4 | MariaDB default / SQLite legacy-only config, secrets never echoed; 13 tools + routes on a legacy SQLite config and dispose cleanup; client registers four slots (graph header/overlay + workbench sidebar/main) with PI TOWER palette and dark selects; unconfigured MariaDB tools point to the install skill and the workbench reports not ready |
+| `tests/ui-config.test.mjs` | 4 | MariaDB default / SQLite legacy-only config, secrets never echoed; 15 tools + routes on a legacy SQLite config and dispose cleanup; client registers four slots (graph header/overlay + workbench sidebar/main) with PI TOWER palette and dark selects; unconfigured MariaDB tools point to the install skill and the workbench reports not ready |
 | `tests/mariadb-migration.test.mjs` | 3 | real MariaDB: text-only migration + switch, conflict error/skip/update, vectors backfill/same-dim copy/different-dim target skips vectors but keeps text |
 | `tests/workbench-mariadb.test.mjs` | 2 | real MariaDB: workbench admin — overview, create database, create account + grant + restricted password file + switch, duplicate account refused, cross-database access denied, read-only account cannot write, `kit-use`, degraded read-only view without admin credentials; plus the plugin HTTP route (`GET`/`POST /dsh-memory-kit/workbench`) taking a fresh config from not ready → create database → create account and switch → memory online, and refusing invalid input; also asserts one-step "database + same-named account" creation (never switches the kit, returns the one-time password and password file) and that, once a memory database is bound and online, cross-database `kit-use` and `user-create` + `switchKit` are rejected with 400 while the config stays unchanged |
 

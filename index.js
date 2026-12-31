@@ -159,7 +159,7 @@ const WRITE_PARAMETERS = {
     id: { type: 'number', description: 'Update this existing entry instead of inserting a new one.' },
     supersedes: { type: 'string', description: 'Comma-separated ids this entry replaces; those rows are sealed as superseded and stop appearing in searches.' },
     source: { type: 'string', description: 'Where this came from (file, URL, command, or session); stored as a source:<...> tag.' },
-    scope: { type: 'string', description: 'Where/when this applies, e.g. "D:\\\\DSH" or "production only"; stored as a scope:<...> tag.' },
+    scope: { type: 'string', description: 'Where/when this applies, e.g. "production only" or a workspace name; stored as a scope:<...> tag.' },
     expires: { type: 'string', description: 'Expiry date (YYYY-MM-DD); after it the entry is treated as STALE. Stored as expires:<...> tag.' },
     dependsOn: { type: 'string', description: 'Comma-separated ids this entry depends on; if one is superseded/archived later this entry is marked stale automatically.' },
   },

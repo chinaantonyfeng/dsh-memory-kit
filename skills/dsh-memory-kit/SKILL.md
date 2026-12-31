@@ -1,7 +1,7 @@
 ---
 name: dsh-memory-kit
 description: "Use when 用户要配置、使用或排障 dsh-memory-kit（DSH 长期记忆套件）：MariaDB 11.8.8 实例上的记忆系统、日常 memory_* 工作流、可选但推荐的 embedding 语义检索、左侧菜单「记忆系统管理」可视化工作台（看记忆系统、建库建账号授权）、3D 记忆图谱、导出导入与常见故障。安装实例见 dsh-memory-kit-mariadb-install；旧 SQLite 数据迁移见 dsh-memory-kit-migrate。"
-version: 0.2.1
+version: 0.3.0
 ---
 
 # dsh-memory-kit · Agent 使用手册（v0.2，MariaDB 11.8.8 优先）
@@ -26,19 +26,21 @@ version: 0.2.1
 - 用户说「把 SQLite 记忆迁到 MariaDB」「换后端」「备份记忆」→ 加载技能 `dsh-memory-kit-migrate` 按其流程执行，不要手改数据库。
 - 日常会话中调用 `memory_*` 工具即可，不需要读源码。用户要肉眼确认或建库建账号 → 让他打开 DSH 左侧「记忆系统管理」。
 
-## 工具速查（13 个）
+## 工具速查（15 个）
 
 | 工具 | 何时用 | 关键点 |
 |---|---|---|
 | `memory_status` | 开工、换后端后、排障第一步 | 显示后端、条数、embedding 是否启用、配置路径 |
 | `memory_recent` | 刚接手一个项目，先看最新状态 | 默认按更新时间倒序，可按 project/kind 过滤，可含归档 |
-| `memory_search` | 回忆相关结论 | 有向量时语义 + 字面合并；无向量纯文本；结果带 id / d / 年龄 / STALE |
+| `memory_search` | 回忆相关结论 | 有向量时语义 + 字面合并；无向量纯文本；结果带 id / d / 年龄 / STALE；STALE 与 harmful 条目降权；`hideStale:true` 直接过滤 STALE |
 | `memory_get` | 读某条全文 | 被取代、归档的条目也能查 |
-| `memory_write` | 写一条新的或更新已有条目 | `title`+`body` 必填；`supersedes:"旧id"` 封存旧条目；每次写入刷新 `verified_at` |
+| `memory_write` | 写一条新的或更新已有条目 | `title`+`body` 必填；`supersedes:"旧id"` 封存旧条目；新建设 `verified_at`，编辑不再刷新；可选 `source`/`scope`/`expires`/`dependsOn` 写进 tags；向量可用时结果可能带 `nearby` 相似条目冲突提示（只提示，不自动合并） |
 | `memory_commit` | 写结论、自动去重 | 有向量时与同 project+kind 的相近 active 条目合并；无向量时普通写入并提示未去重 |
 | `memory_seal` | 作废旧条目 | `mode:"archived"` 单纯退役，`mode:"superseded"` 表示被取代；可带 `reason` |
-| `memory_verify` | 复核后确认仍有效 | 只重置保鲜时钟，不改内容；先看 `STALE` 或 `memory_stale` |
+| `memory_verify` | 复核后确认仍有效 | 重置保鲜时钟并清除 `stale_by` 失效标记，不改内容；先看 `STALE` 或 `memory_stale` |
+| `memory_feedback` | 某条记忆被用了之后 | `outcome:"useful"` 或 `"harmful"`；累计到 tags 的 `used_ok`/`used_fail`；harmful 会在检索中降权 |
 | `memory_stale` | 定期巡检 | 返回超过保鲜期的 active 条目（易变 kind 默认 30 天，其余 365 天） |
+| `memory_health` | 定期体检 / 排查「记忆变脏」 | 只读不改数据：stale / expired / invalidated / harmful、无 tags、无 verified_at、无来源标签、superseded 缺失或断链、项目键分布、语义近邻对（需向量） |
 | `memory_migrate` | SQLite → MariaDB | 默认 `dryRun:true` 只预检；`dryRun:false` 才写；`switchAdapter:true` 才切配置 |
 | `memory_backfill` | 给缺向量的条目补算 embedding | 需要已配置 embedding；MariaDB 会自动尝试加 `VECTOR(dim)` 列，需要 ≥11.8 LTS |
 | `memory_export` | 备份 / 换机器 | 导出全部条目（含 superseded/archived）到 JSONL；不写凭据 |

@@ -8,7 +8,8 @@
 - **SQLite 只作旧数据源 / 迁移兼容**：显式 `adapter: "sqlite"` 仍可用于读取旧数据、作为迁移源与离线演示，不再面向新用户。
 - **向量不是必需项，但推荐启用**：没有 embedding 模型/key 时所有工具和迁移在纯文本模式下完整可用；启用后获得同义改写、跨措辞的语义检索。
 - **Agent 可以自己完成迁移**：`memory_migrate` 默认预检（dry-run），校验通过后才允许切换后端，源 SQLite 只读保留；不做双写。
-- 开源许可：**MIT**。当前版本 **v0.2.1**。插件详情见 [`docs/DETAIL.md`](docs/DETAIL.md)，三份技能见 [`skills/`](skills/) 目录，Agent 日常使用手册见 [`skills/dsh-memory-kit/SKILL.md`](skills/dsh-memory-kit/SKILL.md)。
+- 开源许可：**MIT**。当前版本 **v0.3.0**。插件详情见 [`docs/DETAIL.md`](docs/DETAIL.md)，三份技能见 [`skills/`](skills/) 目录，Agent 日常使用手册见 [`skills/dsh-memory-kit/SKILL.md`](skills/dsh-memory-kit/SKILL.md)。
+- **v0.3.0（2027-01-01）记忆卫生与防降智**：新增只读体检 `memory_health` 与用后反馈 `memory_feedback`（共 15 个工具）；写入支持 `source` / `scope` / `expires` / `dependsOn` 元数据；写入前给出相似条目冲突提示（不自动合并）；`memory_search` 支持 `hideStale`，过期 / 失效 / 负面反馈条目自动降权；依赖被取代时自动级联失效；编辑不再刷新 `verified_at`，`memory_recent` 默认只返回 active。
 - **v0.2.1（2026-12-31）主题适配**：「记忆系统管理」工作台、内嵌记忆台账与 3D 记忆图谱现在跟随 DSH 的明亮 / 暗色主题自动切换（明亮主题下文字、卡片、输入框、下拉框与状态色清晰可读；暗色保留原配色）；插件默认描述同步改为中文。
 
 > **独立性说明**：本仓库是一个独立的 DSH bundle，不包含、也不修改其它 `memory-db` / `memory-graph` 插件或任何数据库里的数据。安装前请阅读下文「安装与共存」，不要直接叠加到正在承载生产记忆的 DSH profile 上。
@@ -24,7 +25,7 @@
 - [配置](#配置)
 - [向量的定位：可选但推荐](#向量的定位可选但推荐)
 - [记忆治理](#记忆治理)
-- [13 个记忆工具](#13-个记忆工具)
+- [15 个记忆工具](#15-个记忆工具)
 - [MariaDB 适配器与中文检索](#mariadb-适配器与中文检索)
 - [旧 SQLite 数据源（仅迁移兼容）](#旧-sqlite-数据源仅迁移兼容)
 - [旧 SQLite 数据 → MariaDB 迁移](#旧-sqlite-数据--mariadb-迁移)
@@ -40,7 +41,7 @@
 
 | 组成 | 说明 | 位置 |
 |---|---|---|
-| DSH 插件 | 13 个 `memory_*` 工具 + 3 条宿主路由（图谱、条目、工作台），后端默认 MariaDB | `index.js`、`client.js`、`lib/` |
+| DSH 插件 | 15 个 `memory_*` 工具 + 3 条宿主路由（图谱、条目、工作台），后端默认 MariaDB | `index.js`、`client.js`、`lib/` |
 | 记忆台账运行时（第三方，基于 1.7.0 的修补版） | 跨会话的「当前状态 / 下一步」：活跃台账自动注入、`ledger_*` 工具、决策/目标/教训卡、追加日志、压缩胶囊、交接单；看板已并入「记忆系统管理」的「记忆台账」页签。MIT 插件 `dsh-ledger-memory` **1.7.0**，作者陈黛华（GitHub `18477514055`），以修补副本随包携带：回移 1.10.0 的 `connection.admit` 鉴权修复（适配 DSH 0.4）、用户可见文案改为「记忆台账」、界面并入本套件工作台并按派塔台风格精简统一。修改点见 `vendor/dsh-ledger-memory/MODIFICATIONS.md` | `package.json`、`vendor/dsh-ledger-memory/`、`cordis.patch.yml`、`THIRD_PARTY_NOTICES.md`、`licenses/` |
 | 三份技能 | 安装 MariaDB 11.8.8 实例 / 旧 SQLite 数据迁移 / 日常使用（使用技能内含 `ledger_*` 台账工具表与防遗忘工作流）；附 `skills/install-skills.ps1` 一键装进 DSH 技能目录 | [`skills/`](skills/) |
 | 基础项目代码 | 配置、适配器（MariaDB / 旧 SQLite）、检索与治理、迁移、导入导出 | `lib/` |
@@ -73,7 +74,7 @@ dsh-memory-kit/
 
 | 能力 | 说明 |
 |---|---|
-| 长期记忆 | 13 个 `memory_*` 工具：写入、语义/文本检索、读全文、最近条目、取代/归档、复核、过期巡检、去重提交、状态、向量回填、迁移、导出、导入 |
+| 长期记忆 | 15 个 `memory_*` 工具：写入、语义/文本检索、读全文、最近条目、取代/归档、复核、用后反馈、过期巡检、只读体检、去重提交、状态、向量回填、迁移、导出、导入 |
 | MariaDB 11.8.8 实例 | 默认后端。安装技能在 Windows 上下载并校验官方 MariaDB 11.8.8 winx64 ZIP，初始化私有数据目录、仅监听 `127.0.0.1`、建库建账号、写受限密码文件与配置 |
 | 零配置文本模式 | 不配置 embedding 也能完成全部读写、检索与迁移（仍需已配置的 MariaDB 实例） |
 | 可选向量 | 兼容 OpenAI `/v1/embeddings` 的托管服务或本机 Ollama；本机 loopback 端点不需要 key；`VECTOR(dim)` 需要 MariaDB ≥11.8 LTS |
@@ -360,23 +361,29 @@ powershell -ExecutionPolicy Bypass -File "<插件包目录>\skills\dsh-memory-ki
 - **种类 `kind`**：`state`（当前状态）、`decision`（长期决策）、`lesson`（教训/机制）、`fact`（环境事实）、`goal`（目标）、`journal`（流水）、`note`（笔记，默认）。
 - **状态 `status`**：`active`（在用，默认）、`superseded`（被更新条目取代）、`archived`（单纯退役）。检索只返回 `active`；`memory_get` 可按 id 查任何状态（查档）。
 - **取代链**：`memory_write({ supersedes: "旧id" })` 会在同一事务把旧条目标为 `superseded` 并写 `superseded_by` 指向新条目；图谱以珊瑚色虚线显示取代边。
-- **写入即刷新**：每次 `memory_write` / `memory_commit` 成功都会把 `verified_at` 设为当前时间。只是确认内容仍然有效时用 `memory_verify({ ids })`，不改正文。
+- **复核时钟**：新建条目时 `verified_at` 设为当前时间；编辑已有条目（`memory_write` 带 `id`）或 `memory_commit` 合并近似条目都**不会**刷新它。只是确认内容仍然有效时用 `memory_verify({ ids })`，不改正文。
 - **保鲜期**：`state` / `fact` / `note` 默认 30 天，其它默认 365 天（可配置）；搜索输出与 `memory_stale` 会标 `STALE`，提示复核后再用。过期条目不会自动消失。
+- **写入元数据（tags 约定，不改表结构）**：`memory_write` / `memory_commit` 可选 `source`（来源）、`scope`（适用范围）、`expires`（`YYYY-MM-DD`，过期即视为 STALE）、`dependsOn`（依赖的条目 id，逗号分隔）→ 序列化为 tags `source:…,scope:…,expires:…,depends:12+15`。
+- **写入冲突提示**：启用向量时，`memory_write` 会在写入前找同项目最相近的 active 条目（余弦距离 ≤ `conflictDistance`，默认 0.35），命中则在结果里提示 `similar active entry #id … review for conflict`。**只提示，不自动合并、不自动判错**；确认旧条目过时就 `supersedes` 它。
+- **STALE 拦截与用后反馈**：`memory_search` 结果会标 `stale` / `staleCount`；STALE 条目排在后面（降权 `stalePenalty`，默认 0.35），被报告 `harmful` 的条目再降权（`min(usedFail×0.05, 0.15)`）。`hideStale:true` 直接过滤掉 STALE 条目。`memory_feedback(id, "useful"|"harmful")` 把用后评价累计到 tags 的 `used_ok` / `used_fail`。
+- **派生失效**：若条目的 `depends:` 指向的条目被 `memory_seal` 或 `supersedes` 封存，依赖它的 active 条目自动追加 `stale_by:<id>` 并视为 STALE；`memory_verify` 时清除该标记。
 - **封存不物理删除**：`memory_seal({ ids, mode: "superseded" | "archived", reason })`；`reason` 追加到 `tags` 的 `sealed:<reason>`。
 - **去重提交**：`memory_commit` 在启用向量且同 project、同 kind 已有 active 条目时，按余弦距离 ≤ `dedupeDistance`（默认 0.15）找最近条目并更新它（标题/正文/更新时间与新向量），返回 `merged:true` 与 `distance`。没有向量时普通写入，返回 `dedupeSkipped:true`。
 
-## 13 个记忆工具
+## 15 个记忆工具
 
 | 工具 | 必填 | 主要可选参数 | 说明 |
 |---|---|---|---|
-| `memory_write` | `title`, `body` | `kind`, `project`, `tags`, `status`, `id`, `supersedes` | 新增或按 `id` 更新；`supersedes` 为逗号分隔旧 id；标题 ≤200 字符 |
-| `memory_search` | `query` | `project`, `kind`, `limit`（默认 `topK` 8，最大 30）, `allProjects` | 返回命中 id、kind、距离/来源、年龄/STALE、标题与摘要；`mode` 为 `semantic+literal` / `literal-fallback` / `text-only` |
+| `memory_write` | `title`, `body` | `kind`, `project`, `tags`, `status`, `id`, `supersedes`, `source`, `scope`, `expires`, `dependsOn` | 新增或按 `id` 更新；`supersedes` 为逗号分隔旧 id；标题 ≤200 字符；元数据写进 tags；向量可用时返回 `nearby` 冲突提示 |
+| `memory_search` | `query` | `project`, `kind`, `limit`（默认 `topK` 8，最大 30）, `allProjects`, `hideStale` | 返回命中 id、kind、距离/来源、年龄/STALE 标记、标题与摘要；STALE 与 harmful 条目降权；`mode` 为 `semantic+literal` / `literal-fallback` / `text-only` |
 | `memory_get` | `id` | — | 返回完整正文、状态、标签、时间戳与取代关系 |
 | `memory_recent` | — | `project`, `kind`, `limit`（默认 10，最大 50）, `includeArchived` | 按 `updated_at` 倒序列出最新条目 |
 | `memory_seal` | `ids` | `mode`（`superseded` / `archived`）, `reason` | 封存指定条目，使其不再出现在检索里 |
-| `memory_verify` | `ids` | — | 刷新复核时间 `verified_at` |
+| `memory_verify` | `ids` | — | 刷新复核时间 `verified_at`，并清除 `stale_by` 失效标记 |
+| `memory_feedback` | `id`, `outcome`（`useful` / `harmful`） | — | 记录用后评价，累计到 tags 的 `used_ok` / `used_fail`；`harmful` 会在检索中被降权 |
 | `memory_stale` | — | `project`, `kind` | 列出超过保鲜期的 active 条目及年龄 |
-| `memory_commit` | `title`, `body` | `kind`, `project`, `tags`, `supersedes`, `dedupeDistance` | 写结论；有向量时按相近度合并到已有条目 |
+| `memory_health` | — | `limit`（默认 10，最大 50）, `project` | **只读体检**：stale / expired / invalidated / harmful、无 tags、无 verified_at、无来源标签、superseded 缺链接或断链、项目键分布、语义近邻对（不写任何数据） |
+| `memory_commit` | `title`, `body` | `kind`, `project`, `tags`, `supersedes`, `dedupeDistance`, `source`, `scope`, `expires`, `dependsOn` | 写结论；有向量时按相近度合并到已有条目（未传 `tags` 时保留原 tags） |
 | `memory_status` | — | — | 后端、版本/路径、条目统计、已向量化条数、embedding 配置状态、配置路径 |
 | `memory_backfill` | — | `force`, `batchSize`（默认 20，最大 100） | 为缺少向量的条目补算（`force:true` 重算全部）；MariaDB 自动按需加 `VECTOR(dim)`；需要 embedding 已配置 |
 | `memory_migrate` | — | `dryRun`（默认 `true`）, `conflictPolicy`, `batchSize`, `switchAdapter`, `includeEmbeddings`, `sourcePath` | 旧 SQLite → MariaDB 预检/迁移/校验/可选切换，详见迁移技能与下文 |
@@ -515,7 +522,7 @@ npm test
 | `tests/core.test.mjs` | 5 | 旧 SQLite 兼容路径（显式 `adapter: sqlite`）文本模式全流程、保鲜/STALE、图谱模型、JSONL 往返、错误输入 |
 | `tests/embedding.test.mjs` | 1 | 可选 embedding 语义召回、去重合并、图谱 near 边、降级与 backfill |
 | `tests/sqlite-concurrency.test.mjs` | 3 | 旧 SQLite 兼容路径：100 并发混合操作、双进程争写、持锁重试 |
-| `tests/ui-config.test.mjs` | 4 | 默认后端为 MariaDB / SQLite 仅旧数据兼容、密钥不回显；13 工具与路由（在旧 SQLite 配置上验证工具可用）与释放清理；client 四个 slot 注册（含工作台 `sidebar.panellist` / `main`）与主题/原生下拉检查；默认 MariaDB 未配置时工具提示加载安装技能且工作台报告未就绪 |
+| `tests/ui-config.test.mjs` | 4 | 默认后端为 MariaDB / SQLite 仅旧数据兼容、密钥不回显；15 工具与路由（在旧 SQLite 配置上验证工具可用）与释放清理；client 四个 slot 注册（含工作台 `sidebar.panellist` / `main`）与主题/原生下拉检查；默认 MariaDB 未配置时工具提示加载安装技能且工作台报告未就绪 |
 | `tests/mariadb-migration.test.mjs` | 3 | 真实 MariaDB：纯文本迁移与切换、冲突 error/skip/update、向量回填/同维复制/不同维跳过向量仍迁文本 |
 | `tests/workbench-mariadb.test.mjs` | 2 | 真实 MariaDB：工作台管理面——总览、建库、建账号授权 + 受限密码文件 + 切换、重复账号拒绝、跨库被拒、只读不可写、`kit-use`、无管理员凭据时降级只读视图；以及通过插件 HTTP 路由（`GET`/`POST /dsh-memory-kit/workbench`）走通「未就绪 → 建库 → 建账号并切换 → 记忆系统在线」并拒绝非法输入；另含**一步式建库建账号**（库名即账号、返回一次性密码与密码文件、不切换记忆库）及**已绑定在线记忆库后 `kit-use` 与 `user-create`+`switchKit` 跨库被 400 拒绝且配置不变**的断言 |
 
@@ -555,7 +562,7 @@ node --test tests/core.test.mjs tests/embedding.test.mjs tests/sqlite-concurrenc
 ```text
 dsh-memory-kit/
   package.json, cordis.patch.yml, icon.svg, locale/
-  index.js               宿主插件：13 个工具 + 3 条路由（graph、entry、workbench GET/POST）
+  index.js               宿主插件：15 个工具 + 3 条路由（graph、entry、workbench GET/POST）
   client.js              Web 前端：顶栏「记忆图谱」入口 + 3D 浮层 + 左侧「记忆系统管理」入口与工作台面板
   lib/
     config.js            配置默认值（adapter 默认 mariadb）/加载/保存/密钥解析/安装提示
